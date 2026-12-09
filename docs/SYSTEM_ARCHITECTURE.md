@@ -56,7 +56,7 @@ flowchart TB
 
     subgraph FrontendHost[Vercel / Node Host]
         NEXT[Next.js 16<br/>App Router]
-        PROXY[proxy.ts<br/>optimistic route guard]
+        PROXY[src/proxy.ts<br/>optimistic route guard]
     end
 
     subgraph BackendHost[Render / Railway / VPS]
@@ -127,6 +127,8 @@ request
   → global rate limiter
   → /api/auth/*  → Better Auth Node handler   ← MUST be before express.json()
   → express.json({ limit: "100kb" })
+  → /api/v1/payments/sslcommerz/ipn
+      → express.urlencoded({ extended: false, limit: "32kb" })  ← route-scoped, not global
   → /api/v1/* routes
       → route-specific rate limiter
       → Zod validation
@@ -140,6 +142,8 @@ request
 
 > **Critical detail:** Better Auth's Node handler must be mounted **before** `express.json()`, because the auth library reads the raw request body. This is a common source of "invalid body" bugs.
 
+> **IPN parsing:** `express.json()` ignores `application/x-www-form-urlencoded`, so the SSLCommerz IPN route needs its own `express.urlencoded({ extended: false })` parser (or a raw-body read). Do not mount `urlencoded` globally; it would widen the accepted input surface for every route.
+
 ### 3.3 Error Model
 
 All errors flow to one handler. Services throw typed errors:
@@ -150,11 +154,13 @@ All errors flow to one handler. Services throw typed errors:
 | `AuthenticationError` | 401 | No/invalid session |
 | `AuthorizationError` | 403 | Wrong role, wrong branch, not owner |
 | `NotFoundError` | 404 | Resource does not exist or is not visible |
-| `ConflictError` | 409 | Duplicate key, duplicate scan, concurrent change |
-| `BusinessRuleError` | 422 | Valid request but violates a business rule |
+| `ConflictError` | 409 | Duplicate key, duplicate scan, concurrent change, invalid state transition |
+| `BusinessRuleError` | 422 | Valid request but violates a non-state business rule |
 | `PaymentError` | 402/422 | Payment required or verification failed |
 | `RateLimitError` | 429 | Too many requests |
 | `InternalError` | 500 | Unexpected; never leak internals |
+
+State transitions throw `ConflictError` with code `INVALID_STATE_TRANSITION` (HTTP 409); `BusinessRuleError` (422) is reserved for rules that are not about the current status.
 
 Response shape:
 
@@ -162,7 +168,7 @@ Response shape:
 {
   "success": false,
   "error": {
-    "code": "PARCEL_INVALID_STATE",
+    "code": "INVALID_STATE_TRANSITION",
     "message": "Parcel cannot be dispatched from its current status.",
     "details": [{ "field": "status", "message": "Expected RECEIVED_AT_ORIGIN." }]
   },
@@ -177,15 +183,16 @@ Response shape:
 | Config | `src/config/env.ts` validates every env var with Zod at startup; fail fast |
 | Logging | `pino` with request ID; redact `authorization`, `cookie`, `password`, `phone`, `email`, gateway payload secrets |
 | Validation | Zod schemas per module; derive TypeScript types from schemas |
-| Auth | Better Auth session lookup + custom `requireAuth` / `requireRole` |
+| Auth | Better Auth session lookup + custom `requireAuth` (including banned check) / `requireRole` |
 | Branch scope | Derived from `session.user.branchId`; never from request body/query |
 | Transactions | `session.withTransaction` for multi-document writes |
-| Idempotency | `Idempotency-Key` on booking/payment initiation; unique DB index |
+| Idempotency | `Idempotency-Key` on booking/payment initiation/refunds; unique DB index |
 | Time | Store UTC; format `Asia/Dhaka` at the edge |
 | Money | Integer BDT; never floats |
 | Weight | Integer grams; chargeable kg computed with `Math.ceil` |
 | Pagination | `page` + `limit` (max 100); whitelisted sort fields |
 | Security | Helmet, CORS allowlist, rate limits, body size limit, Mongo query sanitization, no mass assignment |
+| Response headers | `X-Request-Id` on every response; `Cache-Control: no-store` on auth/private responses |
 | Health | `GET /health/live`, `GET /health/ready` (DB ping) |
 | Shutdown | Stop accepting requests, finish in-flight work, close DB/auth clients |
 
@@ -204,9 +211,9 @@ Response shape:
 | Initial dashboard shell | Server Component | Read session, redirect early, avoid flash |
 
 > Next.js 16 specifics confirmed from the bundled docs:
-> - `middleware.ts` is deprecated and renamed to **`proxy.ts`**.
+> - `middleware.ts` is deprecated and renamed to **`proxy.ts`**. With a `src/` directory, the file is `src/proxy.ts`.
 > - `cookies()` is **async** and must be awaited.
-> - Route protection in `proxy.ts` is **optimistic only** (cookie presence), never the real authorization boundary.
+> - Route protection in `src/proxy.ts` is **optimistic only** (cookie presence), never the real authorization boundary.
 
 ### 4.2 Data Flow
 
@@ -233,14 +240,15 @@ sequenceDiagram
 - The frontend never calculates the final price for submission. It may call the quote endpoint for display.
 - The frontend never decides whether an action is allowed. It may hide buttons for UX, but the API re-checks everything.
 - No business enums are hard-coded in multiple places. They live in a shared package (recommended) or a single client constants file with a contract test.
+- Server Components must forward the incoming session cookie explicitly (`await cookies()` → `Cookie` header) when calling the API; `fetch` does not do this automatically.
 
 ### 4.3 Auth Client
 
-- `createAuthClient` from `better-auth/react` with `baseURL = NEXT_PUBLIC_API_URL`.
+- `createAuthClient` from `better-auth/react` with `baseURL = NEXT_PUBLIC_API_URL` (API origin; the default base path is `/api/auth`).
 - `useSession()` for UI state.
 - `signIn.email`, `signIn.social({ provider: "google" })`, `signUp.email`, `signOut`.
 - Session cookie is HTTP-only; JavaScript never reads it.
-- `proxy.ts` redirects unauthenticated users away from dashboard route groups for UX only.
+- `src/proxy.ts` redirects unauthenticated users away from dashboard route groups for UX only.
 
 ### 4.4 Forms and Validation
 
@@ -349,6 +357,8 @@ parcelpro-server/
 
 **Module convention:** every domain module exposes `model → interface → validation → policy → service → controller → route`. Small modules may omit files they do not need.
 
+> **Auth collection warning:** `user.model.ts` is a read-only projection over Better Auth's `user` collection. Use `strict: false` or the native collection for reads; never write through it. Better Auth owns the schema and indexes.
+
 ### 5.2 Frontend (`parcelpro-client`)
 
 ```text
@@ -357,6 +367,9 @@ parcelpro-client/
 │   ├── app/
 │   │   ├── layout.tsx
 │   │   ├── globals.css
+│   │   ├── error.tsx
+│   │   ├── not-found.tsx
+│   │   ├── loading.tsx
 │   │   ├── (marketing)/
 │   │   │   ├── layout.tsx
 │   │   │   ├── page.tsx
@@ -365,11 +378,14 @@ parcelpro-client/
 │   │   │   ├── branches/page.tsx
 │   │   │   ├── track/page.tsx
 │   │   │   ├── contact/page.tsx
-│   │   │   └── faq/page.tsx
+│   │   │   ├── faq/page.tsx
+│   │   │   ├── privacy/page.tsx
+│   │   │   └── terms/page.tsx
 │   │   ├── (auth)/
 │   │   │   ├── layout.tsx
 │   │   │   ├── login/page.tsx
 │   │   │   ├── register/page.tsx
+│   │   │   ├── verify-email/page.tsx
 │   │   │   ├── forgot-password/page.tsx
 │   │   │   └── reset-password/page.tsx
 │   │   ├── (customer)/
@@ -380,6 +396,7 @@ parcelpro-client/
 │   │   │       ├── parcels/new/page.tsx
 │   │   │       ├── parcels/[id]/page.tsx
 │   │   │       ├── payments/page.tsx
+│   │   │       ├── payments/result/page.tsx
 │   │   │       └── profile/page.tsx
 │   │   ├── (operator)/
 │   │   │   ├── layout.tsx             # session + OPERATOR guard
@@ -394,8 +411,10 @@ parcelpro-client/
 │   │           ├── page.tsx
 │   │           ├── branches/page.tsx
 │   │           ├── operators/page.tsx
+│   │           ├── users/[id]/page.tsx
 │   │           ├── parcels/page.tsx
 │   │           ├── payments/page.tsx
+│   │           ├── refunds/page.tsx
 │   │           ├── pricing/page.tsx
 │   │           ├── reports/page.tsx
 │   │           └── audit-logs/page.tsx
@@ -423,11 +442,11 @@ parcelpro-client/
 │   │   └── utils.ts                   # cn() and small helpers
 │   ├── hooks/
 │   ├── types/
-│   └── config/
-│       ├── site.ts
-│       └── navigation.ts
+│   ├── config/
+│   │   ├── site.ts
+│   │   └── navigation.ts
+│   └── proxy.ts                       # Next 16 request guard (replaces middleware.ts)
 ├── public/
-├── proxy.ts                           # Next 16 request guard (replaces middleware.ts)
 ├── next.config.ts
 └── package.json
 ```
@@ -513,6 +532,7 @@ SSLCOMMERZ_IS_SANDBOX
 SSLCOMMERZ_IPN_URL
 APP_URL                      # used in redirects/emails
 SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS / MAIL_FROM
+IP_HASH_SALT
 LOG_LEVEL
 ```
 
@@ -527,7 +547,7 @@ NEXT_PUBLIC_APP_URL
 
 - Every variable is validated at startup. Missing required values crash fast with a clear message.
 - `.env` is git-ignored. `.env.example` contains names and safe placeholders only.
-- `BETTER_AUTH_SECRET`, Google secret, SSLCommerz password, and SMTP password never reach the browser.
+- `BETTER_AUTH_SECRET`, Google secret, SSLCommerz password, SMTP password, and `IP_HASH_SALT` never reach the browser.
 
 ---
 
@@ -575,7 +595,8 @@ npm run ensure-indexes
 | MongoDB unavailable | API cannot serve | Readiness check fails; orchestration restarts; client shows retry |
 | Gateway timeout during payment init | Customer cannot pay | Return retryable error; do not create duplicate payment records |
 | IPN lost | Payment stuck `PENDING` | Reconciliation job queries gateway by transaction/session ID |
-| Duplicate IPN | Double credit risk | Unique provider transaction ID + idempotent handler |
+| Duplicate IPN | Double credit risk | Unique provider transaction ID + idempotent handler; duplicate captures recorded as `REFUND_PENDING` |
+| Late payment after cancellation/delivery | Money captured, parcel terminal | Record `REFUND_PENDING`; never resurrect; refund task + audit |
 | Client clock skew | Wrong displayed times | Server timestamps only; format client-side from ISO |
 | Stale session after role change | Old permissions | Keep cookie cache short/off; verify user from DB on sensitive actions |
 | Operator reassigned mid-session | Access to old branch | Branch scope read from DB user on every request |
@@ -625,5 +646,13 @@ The MVP runs comfortably on one API instance. When traffic grows:
 | Frontend data | TanStack Query + typed fetch | ADR-018 |
 | Server modules | ESM migration proposed | ADR-019 |
 | Repository | Monorepo proposed | ADR-020 |
+| Testing | Vitest + Supertest + Playwright | ADR-021 |
+| Jobs | In-process cron for MVP | ADR-022 |
+| Time | UTC storage, Asia/Dhaka display | ADR-023 |
+| Logging | pino + Sentry | ADR-024 |
+| Deployment | Vercel + Node host + Atlas | ADR-025 |
+| MVP scope | No real-time, uploads, or mobile | ADR-026 |
+| Idempotency | Keys for booking/payment/refund | ADR-027 |
+| Locations | Static JSON or seeded collection | ADR-028 |
 
 See `TECHNICAL_DECISIONS.md` for context, alternatives, and consequences.

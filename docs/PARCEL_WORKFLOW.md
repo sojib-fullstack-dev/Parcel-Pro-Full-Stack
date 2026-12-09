@@ -67,10 +67,10 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|---|
 | 1 | — | Create prepaid booking | `PENDING_PAYMENT` | Customer | Active branches; valid input; price computed | Insert parcel + initial tracking | "Booking created — awaiting payment" |
 | 2 | — | Create COD booking | `BOOKED` | Customer | Active branches; valid input; price computed | Insert parcel + initial tracking | "Booking confirmed" |
-| 3 | `PENDING_PAYMENT` | Payment verified | `BOOKED` | System | Gateway validation; amount/currency match; not cancelled | Update payment; update parcel; tracking | "Payment received — booking confirmed" |
+| 3 | `PENDING_PAYMENT` | Payment verified | `BOOKED` | System | Gateway validation; amount/currency match; not cancelled | Update payment; set `paymentStatus=PAID`; update parcel; tracking | "Payment received — booking confirmed" |
 | 4 | `PENDING_PAYMENT` | Customer cancel | `CANCELLED` | Customer | Owner; no successful payment | Cancel pending gateway session; tracking; audit | "Booking cancelled" |
-| 5 | `PENDING_PAYMENT` | Admin cancel | `CANCELLED` | Admin | Reason | Tracking; audit; refund if paid | "Booking cancelled" |
-| 6 | `PENDING_PAYMENT` | Expiry job | `CANCELLED` | System | Payment window elapsed (proposed 24h) | Tracking; audit | "Booking expired" |
+| 5 | `PENDING_PAYMENT` | Admin cancel | `CANCELLED` | Admin | Reason | Cancel pending gateway session; tracking; audit; any late capture goes to the refund path | "Booking cancelled" |
+| 6 | `PENDING_PAYMENT` | Expiry job | `CANCELLED` | System | Payment window elapsed (proposed 24h) | Cancel pending session; tracking; audit | "Booking expired" |
 | 7 | `BOOKED` | Receive | `RECEIVED_AT_ORIGIN` | Operator (origin) | Operator branch = origin; status `BOOKED` | Set `currentBranchId`; tracking | "Parcel received at origin branch" |
 | 8 | `BOOKED` | Customer cancel | `CANCELLED` | Customer | Owner; reason | Tracking; refund if paid | "Booking cancelled" |
 | 9 | `BOOKED` | Admin cancel | `CANCELLED` | Admin | Reason | Tracking; audit; refund if paid | "Booking cancelled" |
@@ -82,7 +82,7 @@ stateDiagram-v2
 | 15 | `AT_DESTINATION_BRANCH` | Admin cancel | `CANCELLED` | Admin | Reason; permitted state | Tracking; audit; refund workflow | "Parcel cancelled" |
 | 16 | `OUT_FOR_DELIVERY` | Deliver (prepaid) | `DELIVERED` | Operator (destination) | Branch match; `paymentStatus=PAID`; proof | Delivery metadata; tracking; audit | "Delivered" |
 | 17 | `OUT_FOR_DELIVERY` | Deliver (COD) | `DELIVERED` | Operator (destination) | Branch match; cash >= `totalPayable`; proof | Insert COD payment; update parcel; tracking; audit | "Delivered" |
-| 18 | `OUT_FOR_DELIVERY` | Failed attempt | `AT_DESTINATION_BRANCH` | Operator (destination) | Branch match; reason | Tracking; attempt count (future) | "Delivery attempted — receiver unavailable" |
+| 18 | `OUT_FOR_DELIVERY` | Failed attempt | `AT_DESTINATION_BRANCH` | Operator (destination) | Branch match; reason | Tracking; increment `deliveryAttempts` | "Delivery attempted — receiver unavailable" |
 | 19 | `OUT_FOR_DELIVERY` | Admin cancel | `CANCELLED` | Admin | **Proposed: not allowed** until returned to branch | — | — |
 | 20 | `DELIVERED` / `CANCELLED` / `RETURNED` | Any | — | — | Terminal | Reject | — |
 
@@ -224,7 +224,11 @@ Created in the same transaction as the parcel:
 | `status` | `PENDING_PAYMENT` or `BOOKED` |
 | `previousStatus` | `null` |
 | `location` | Origin branch display name |
+| `branchId` | `originBranchId` |
+| `actorId` | Customer user ID |
 | `actorRole` | `CUSTOMER` |
+| `actorName` | Customer name snapshot |
+| `source` | `CUSTOMER` |
 | `publicNote` | "Booking created — awaiting payment" or "Booking confirmed" |
 
 ---
@@ -437,7 +441,7 @@ Proposed:
 
 - Cancelled before origin receipt: full refund of the prepaid delivery charge.
 - Cancelled after origin receipt by admin: refund is case-by-case (e.g., service failure), approved by admin.
-- Gateway fees may or may not be deducted (business decision).
+- MVP: full refund with no gateway-fee deduction (A22); fee handling is a later business decision.
 - Refunds are recorded as `REFUND` payments linked to the original payment.
 
 ---
@@ -464,7 +468,7 @@ Exactly one tracking entry per successful state transition:
 | Field | Public? | Notes |
 |---|---|---|
 | `status` | Yes | Machine status |
-| `statusLabel` | Yes | Human label |
+| `statusLabel` | Yes | Computed from `status` (see `DATABASE_SCHEMA.md` §6.2) |
 | `location` | Yes | Branch display name / city |
 | `occurredAt` | Yes | UTC; displayed in Asia/Dhaka |
 | `publicNote` | Yes | Safe message; the public API exposes it as `message` |
@@ -518,13 +522,13 @@ Operator B: findOneAndUpdate({ _id, parcelStatus: "BOOKED" }, { $set: { parcelSt
 ### 10.2 Duplicate IPN
 
 - First IPN: verify, mark success, transition.
-- Second IPN for the same `providerTransactionId`: find the payment; already `SUCCESS`; return `200 OK` without writing.
+- Second IPN for the same `providerTransactionId`: find the payment; if it is already `SUCCESS`, `REFUND_PENDING`, or `REFUNDED`, return `200 OK` without writing.
 - A **different** verified payment for an already-paid parcel/type: record it as `REFUND_PENDING` with `originalPaymentId` set; do not double-credit.
 - Unique index prevents a second `SUCCESS` row even under a race.
 
 ### 10.3 Retry After Timeout
 
-- Booking and payment initiation use `Idempotency-Key`.
+- Booking, payment initiation, and refunds use `Idempotency-Key`.
 - Same key + same body returns the stored response.
 - Same key + different body returns `409`.
 - Payment initiation reuses an existing `INITIATED`/`PENDING` attempt where safe.
@@ -540,8 +544,8 @@ Operator B: findOneAndUpdate({ _id, parcelStatus: "BOOKED" }, { $set: { parcelSt
 ### 10.5 Amount Mismatch
 
 - If the gateway amount or currency does not match:
-  - Do not mark paid.
-  - Record a failed/flagged payment attempt.
+  - Do not mark the parcel paid.
+  - Record the attempt as `FAILED`; if funds were actually captured, record it as `REFUND_PENDING` with an audit note.
   - Audit and alert.
   - Return a safe response to the gateway.
 
@@ -565,7 +569,7 @@ Operator B: findOneAndUpdate({ _id, parcelStatus: "BOOKED" }, { $set: { parcelSt
 | Receiver refuses the parcel | Failed delivery → back to destination branch → admin decision |
 | Wrong address | Failed delivery; admin/customer correction policy TBD |
 | Parcel lost or damaged | Admin exception flow + audit + refund/claim policy TBD |
-| Customer enters a fake weight | Operator verification/reprice policy TBD |
+| Customer enters a fake weight | Operator verification; admin-only audited reprice if Q6 is approved; otherwise declared weight is final |
 | Tracking ID guessed | Random IDs + rate limiting |
 | Branch code duplicated | Unique index + 409 |
 | Last admin tries to demote self | Rejected |
@@ -583,7 +587,7 @@ Operator B: findOneAndUpdate({ _id, parcelStatus: "BOOKED" }, { $set: { parcelSt
 |---|---|---|---|---|
 | 1 | Customer | — | — | — |
 | 2 | Customer books | `PENDING_PAYMENT` | 100 BDT | "Booking created — awaiting payment" |
-| 3 | Customer pays | `PENDING_PAYMENT` (`paymentStatus=PENDING`) | 100 BDT | — |
+| 3 | Customer initiates payment | `PENDING_PAYMENT` (`paymentStatus=PENDING`) | 100 BDT | — |
 | 4 | System verifies IPN | `BOOKED` | 100 BDT | "Payment received — booking confirmed" |
 | 5 | Origin operator receives | `RECEIVED_AT_ORIGIN` | — | "Parcel received at origin branch" |
 | 6 | Origin operator dispatches | `IN_TRANSIT` | — | "Dispatched to destination" |
@@ -637,8 +641,8 @@ If the receiver tenders 100 BDT, the delivery is rejected with `PAYMENT_REQUIRED
 9. Can an admin cancel an `OUT_FOR_DELIVERY` parcel?
 10. Can a customer edit receiver details after booking?
 11. Is there a re-delivery fee?
-12. What is the payment window before `PENDING_PAYMENT` expires?
-13. Should the public tracking page show the COD amount?
+12. What is the payment window before `PENDING_PAYMENT` expires? (Proposed: 24h per A28.)
+13. Should the public tracking page show the COD amount? (Proposed: no, per A27.)
 14. Is a delivery OTP or signature required in a later phase?
 15. Are parcels insured by declared value?
 16. Should duplicate/late verified payments be refunded automatically or require admin approval?

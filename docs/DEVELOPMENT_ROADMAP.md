@@ -56,12 +56,12 @@
   - [ ] Add structured logging (`pino`) with redaction and request IDs.
   - [ ] Add typed error classes and a correct global error handler.
   - [ ] Add `helmet`, CORS allowlist, body size limit, global rate limit.
-  - [ ] Add 404 handler and `/health/live`, `/health/ready`.
+  - [ ] Add 404 handler, `X-Request-Id` response header, `Cache-Control: no-store` for private routes, and `/health/live`, `/health/ready`.
   - [ ] Add graceful shutdown.
   - [ ] Add a test runner (Vitest) with one smoke test.
 - [ ] Client:
   - [ ] Initialize shadcn/ui and base theme.
-  - [ ] Add app shell (navbar/footer) and error/loading/not-found pages.
+  - [ ] Add app shell (navbar/footer), `error.tsx`, `not-found.tsx`, `loading.tsx`, `verify-email`, payment-result, privacy, and terms pages.
   - [ ] Add typed API client skeleton and auth client skeleton.
   - [ ] Add basic lint/typecheck scripts.
 - [ ] CI: lint, typecheck, test, build on every push.
@@ -86,16 +86,16 @@
 **Tasks:**
 
 - [ ] Shared enums and constants (roles, statuses, categories, route types).
-- [ ] Branch model: `isActive`, normalization, timestamps, indexes, validation.
-- [ ] User projection model (read-only) + Better Auth additional-field plan.
-- [ ] Parcel model: snapshots, pricing subdocument, cancellation/delivery subdocuments, status fields.
+- [ ] Branch model: `isActive`, `division`, normalization, timestamps, indexes, validation.
+- [ ] User projection model (read-only; never writes Better Auth collections) + Better Auth additional-field plan.
+- [ ] Parcel model: sender/receiver snapshots, `originDistrict`/`destinationDistrict` snapshots, pricing subdocument, cancellation/delivery subdocuments, `deliveryAttempts`, status fields.
 - [ ] Tracking history model + append-only hooks.
-- [ ] Payment model + unique indexes.
+- [ ] Payment model + `providerTranId`, `originalPaymentId`, `REFUND_PENDING`, unique indexes.
 - [ ] Pricing rule model + one-active-rule constraint.
 - [ ] Audit log model + append-only hooks.
 - [ ] Idempotency key model + TTL.
 - [ ] Location seed data (or shared static JSON).
-- [ ] Index creation script (`ensure-indexes`).
+- [ ] Index creation script (`ensure-indexes`), including the app indexes on Better Auth's `user` collection (`role`, `branchId`, `phone`, `employeeId`) without altering auth fields.
 - [ ] Seed script: admin, branches, pricing rule v1.
 - [ ] Schema unit tests (validation, required fields, enums).
 - [ ] Integration test for unique indexes (duplicate tracking ID, duplicate payment).
@@ -122,14 +122,14 @@
 - [ ] Email/password provider + email verification + password reset.
 - [ ] Google OAuth provider + account linking policy.
 - [ ] Admin plugin configured with `CUSTOMER` default and `ADMIN` admin role.
-- [ ] Additional fields: `phone`, `employeeId`, `branchId` (not client-writable).
+- [ ] Additional fields: `phone` (client-writable for own profile, normalized to E.164), `employeeId` and `branchId` (not client-writable).
 - [ ] Mount auth handler before body parsers.
-- [ ] `requireAuth`, `requireRole`, and branch-scope helpers.
+- [ ] `requireAuth` (session + banned check), `requireRole`, and branch-scope helpers.
 - [ ] Admin service: create operator, reassign, deactivate, ban/unban.
 - [ ] Last-admin guard.
 - [ ] Audit logging for role/branch/ban changes.
 - [ ] Frontend: register, login, Google button, verify, forgot/reset, logout.
-- [ ] `proxy.ts` optimistic route guards + server-side layout checks.
+- [ ] `src/proxy.ts` optimistic route guards + server-side layout checks; Server Components forward the session cookie explicitly.
 - [ ] Auth client and session hook.
 - [ ] Tests: role matrix, IDOR, banned users, session expiry, OAuth linking.
 
@@ -186,7 +186,7 @@
 - [ ] Prepaid and COD booking flows.
 - [ ] Dashboard: summary cards, parcel list, filters, detail timeline.
 - [ ] Cancel before receipt.
-- [ ] Payment initiation with a **mock provider** first (no real gateway yet).
+- [ ] Payment initiation with a **mock provider** first (no real gateway yet); set parcel `paymentStatus = PENDING` and allow retry from `PENDING`/`FAILED`.
 - [ ] Payment retry.
 - [ ] Payment history.
 - [ ] Profile update (name/phone).
@@ -215,7 +215,7 @@
 - [ ] Operator dashboard and branch queue.
 - [ ] Scan/search by tracking ID.
 - [ ] Receive, dispatch, arrive, out for delivery, deliver.
-- [ ] Failed delivery attempt.
+- [ ] Failed delivery attempt with `deliveryAttempts` increment and max-attempt guard.
 - [ ] COD collection with change calculation.
 - [ ] Branch-scope enforcement in every query/action.
 - [ ] Atomic conditional transitions + 409 handling.
@@ -241,15 +241,15 @@
 **Tasks:**
 
 - [ ] SSLCommerz sandbox credentials and configuration.
-- [ ] Payment session creation adapter.
+- [ ] Payment session creation adapter with a unique server-generated `providerTranId`.
 - [ ] Redirect success/fail/cancel pages (UX only).
-- [ ] IPN endpoint with server-to-server validation.
+- [ ] IPN endpoint with `express.urlencoded` parsing and server-to-server validation.
 - [ ] Amount/currency/store validation.
-- [ ] Idempotent IPN handling + duplicate protection.
-- [ ] Late payment/refund path for cancelled parcels.
+- [ ] Idempotent IPN handling + duplicate protection; duplicate/late captures become `REFUND_PENDING`, never a second `SUCCESS`.
+- [ ] Late payment/refund path for cancelled **and delivered** parcels.
 - [ ] Reconciliation job for stuck `PENDING` payments.
 - [ ] Payment retry flow.
-- [ ] Refund flow (if supported by the account).
+- [ ] Refund flow (if supported by the account) with `Idempotency-Key`, `originalPaymentId`, and audit.
 - [ ] Sandbox end-to-end tests, including forged IPN.
 
 **Acceptance criteria:**
@@ -258,7 +258,7 @@
 - A forged or mismatched IPN never marks a parcel paid.
 - A duplicate IPN does not double-credit.
 - A retry after failure succeeds.
-- A late payment for a cancelled parcel is recorded and flagged for refund.
+- A late payment for a cancelled or delivered parcel is recorded as `REFUND_PENDING` and queued for refund.
 - No card data is stored.
 
 **Risks:** gateway documentation/API changes, sandbox instability, webhook reachability. **Mitigation:** adapter isolation, request/response logging with redaction, ngrok/tunnel for local IPN testing, reconciliation job.
@@ -272,10 +272,12 @@
 **Tasks:**
 
 - [ ] Branch management (create/update/deactivate/reactivate).
-- [ ] Operator management (create/reassign/deactivate).
+- [ ] Operator management (create/reassign/deactivate/reactivate).
+- [ ] User management (list/detail, ban/unban, role change, revoke sessions).
 - [ ] All-parcels view with filters.
 - [ ] Post-receipt cancellation with reason + audit.
-- [ ] Payments list, COD outstanding, refunds.
+- [ ] Payments list, COD outstanding, refund queue (`REFUND_PENDING`).
+- [ ] Refund processing with `Idempotency-Key`, `originalPaymentId`, and audit.
 - [ ] Pricing rule management (versioned).
 - [ ] Reports: overview, volume, revenue, COD, branch performance.
 - [ ] Audit log viewer.
@@ -303,11 +305,12 @@
 - [ ] Unit coverage for pricing, state machine, money/weight helpers.
 - [ ] Integration coverage for every protected route and role.
 - [ ] E2E tests: register → book → pay → operator lifecycle → deliver.
+- [ ] E2E tests: duplicate IPN, late capture after cancellation/delivery, refund lifecycle.
 - [ ] IDOR and branch-scope penetration tests.
 - [ ] Rate-limit and abuse tests.
 - [ ] Input fuzzing for booking/payment endpoints.
 - [ ] Dependency audit and lockfile review.
-- [ ] Security headers, CSP, cookie flags verification.
+- [ ] Security headers, CSP, cookie flags, `Cache-Control: no-store`, and `X-Request-Id` verification.
 - [ ] Log redaction review.
 - [ ] Error monitoring (Sentry) + alerts.
 - [ ] Performance smoke test (e.g., 100 concurrent tracking requests).
@@ -343,7 +346,7 @@
 - [ ] Email provider production domain (SPF/DKIM).
 - [ ] CI/CD pipeline with migrations/index creation.
 - [ ] Monitoring, uptime alerts, log retention.
-- [ ] Runbook: deploy, rollback, rotate secrets, restore DB, handle stuck payments.
+- [ ] Runbook: deploy, rollback, rotate secrets, restore DB, handle stuck payments, duplicate/late captures, and refunds.
 - [ ] Production smoke test with a real low-value transaction (if allowed).
 - [ ] Go-live checklist sign-off.
 

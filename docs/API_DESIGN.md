@@ -24,7 +24,7 @@
 | Pagination | `page` (1-based) and `limit` (default 20, max 100) |
 | Sorting | `sort` whitelist per endpoint, e.g. `createdAt:desc` |
 | Filtering | Explicit whitelisted query params per endpoint |
-| Idempotency | `Idempotency-Key` header on booking and payment initiation |
+| Idempotency | `Idempotency-Key` header on booking, payment initiation, and refunds |
 | Cookies | `credentials: "include"` from the browser |
 | CORS | Exact origin allowlist; credentials enabled; no wildcard |
 
@@ -73,8 +73,8 @@
 | 402 | Payment required (e.g., COD cash insufficient) |
 | 403 | Authenticated but not allowed (role, branch, ownership) |
 | 404 | Not found or intentionally hidden |
-| 409 | Conflict (duplicate, concurrent update, duplicate scan, idempotency reuse) |
-| 422 | Business rule violation (valid request, illegal operation) |
+| 409 | Conflict (invalid state transition, duplicate, concurrent update, duplicate scan, idempotency reuse) |
+| 422 | Business rule violation that is not a state conflict (valid request, illegal operation) |
 | 429 | Rate limited |
 | 500 | Internal error |
 | 502/503 | Upstream (gateway/DB) unavailable |
@@ -163,6 +163,13 @@ Optional future enhancement: `If-Match` with `updatedAt` for optimistic UI. Not 
 - Preflight requests are handled before auth.
 - Every response includes an `X-Request-Id` header matching the request ID in logs/errors.
 - Auth, customer, operator, and admin responses use `Cache-Control: no-store`.
+
+### 1.10 Data Exposure
+
+- Never return password hashes, session tokens, verification/reset tokens, full gateway payloads, or internal tracking notes.
+- Use explicit projections; never serialize a raw Mongoose document.
+- Admin user responses may include `role`, `banned`, `employeeId`, and `branchId` but never credential/account secrets.
+- Public tracking uses the dedicated sanitized projection (`API_DESIGN.md` §3.5, `DATABASE_SCHEMA.md` §11).
 
 ---
 
@@ -300,6 +307,13 @@ These are owned by Better Auth. The exact paths are library-defined; the list be
 
 > The success/fail/cancel redirects must **never** mark a payment as paid. They redirect the browser to the client result page. Only the IPN/validation path may change payment state.
 
+**Route registration order (Express 5):**
+
+- Register static segments before parameterized ones of the same method (for example `/admin/reports/cod-outstanding` before any `/admin/:id`-style route).
+- Mount the Better Auth handler before `express.json()`.
+- Mount the SSLCommerz IPN route with `express.urlencoded({ extended: false })` before the JSON parser or with a route-scoped parser.
+- Unknown `/api/*` paths return the standard `NOT_FOUND` envelope, not Express's HTML error page.
+
 ---
 
 ## 3. Detailed Endpoint Contracts
@@ -397,6 +411,7 @@ Cookie: better-auth.session_token=...
 **Rules:**
 
 - Server recomputes price from the active pricing rule. Any client-sent price is ignored.
+- The customer must be authenticated, have `emailVerified = true` (assumption A13), and pass the rate limit.
 - Both branches must be active.
 - The destination branch's district must match `receiver.district` (proposed).
 - `originBranchId !== destinationBranchId` is allowed (same-branch delivery is a valid Dhaka-to-Dhaka case).
@@ -424,7 +439,7 @@ Idempotency-Key: 9a2b...
   "success": true,
   "data": {
     "paymentId": "65f...",
-    "status": "INITIATED",
+    "status": "PENDING",
     "parcelPaymentStatus": "PENDING",
     "amount": 100,
     "currency": "BDT",
@@ -440,9 +455,10 @@ Idempotency-Key: 9a2b...
 - Only `PREPAID` parcels with `paymentStatus` in `UNPAID`, `PENDING`, or `FAILED` are payable.
 - `PARCEL_ALREADY_PAID` if a successful prepaid payment exists.
 - `PARCEL_NOT_PAYABLE` if the parcel is cancelled or delivered.
-- On success, set `parcel.paymentStatus = PENDING` and create/reuse a payment record with a unique `providerTranId`.
+- On success, set `parcel.paymentStatus = PENDING` and create/reuse a `type = PREPAID`, `method = SSLCOMMERZ` payment record with a unique `providerTranId`. The record is created as `INITIATED` and becomes `PENDING` once the gateway session exists, so the response reports `PENDING`.
 - Reuses an existing `INITIATED`/`PENDING` attempt when possible instead of creating duplicates.
 - The amount is taken from `parcel.totalPayable`, never from the request.
+- `returnUrl` must be an allowlisted client origin/path; never redirect to an arbitrary URL.
 - The gateway session expires after **1 hour**; the booking itself expires after **24 hours**. A customer may retry within the booking window.
 
 **Errors:** `FORBIDDEN`, `NOT_FOUND`, `PARCEL_NOT_PAYABLE`, `PARCEL_ALREADY_PAID`, `DUPLICATE_PAYMENT`, `GATEWAY_UNAVAILABLE`.
@@ -460,7 +476,7 @@ Fields include `val_id`, `status`, `tran_id`, `amount`, `currency`, `bank_tran_i
 
 1. Parse and validate required form fields. This route must use `express.urlencoded({ extended: false, limit: "32kb" })` (or a raw-body parser); `express.json` alone will not parse it.
 2. Look up the payment by `providerTranId` (the gateway's `tran_id`).
-3. If that payment is already `SUCCESS` with the same `providerTransactionId`, return `200 OK` immediately (idempotent).
+3. If that payment is already terminal (`SUCCESS`, `REFUND_PENDING`, or `REFUNDED`) with the same `providerTransactionId`, return `200 OK` immediately (idempotent). Do not create a second refund record for a retried IPN.
 4. Call SSLCommerz **validation API** with `val_id` server-to-server.
 5. Verify `status`, `amount`, `currency`, and `store_id`.
 6. In a transaction, branch on the parcel state:
@@ -621,8 +637,9 @@ POST /api/v1/operator/parcels/:id/deliver
 
 **Effects (transaction):**
 
-- Insert `payments` record: `type = COD`, `method = CASH`, `status = SUCCESS`, `amount = totalPayable`, `tenderedAmount`, `changeAmount`, `collectedBy`.
-- Update parcel: `paymentStatus = PAID`, `codCollectedAmount = totalPayable`, `parcelStatus = DELIVERED`, `delivery` subdocument.
+- **COD only:** insert a `payments` record with `type = COD`, `method = CASH`, `status = SUCCESS`, `amount = totalPayable`, `tenderedAmount`, `changeAmount`, `collectedBy`.
+- **Prepaid:** no new payment record; the existing prepaid payment must already be `SUCCESS`/`PAID`.
+- Update parcel: `paymentStatus = PAID`, `codCollectedAmount = totalPayable` (COD; `0` for prepaid), `parcelStatus = DELIVERED`, `delivery` subdocument.
 - Insert tracking entry.
 
 **Response 200**
@@ -672,7 +689,7 @@ POST /api/v1/parcels/:id/cancel
 **Effects:**
 
 - Status `CANCELLED`, `cancellation` subdocument (`refundRequired = true` when money was captured), tracking entry.
-- If prepaid and `PAID`, set `paymentStatus = REFUND_PENDING` and create a refund task (policy TBD).
+- If prepaid and `PAID`, set `paymentStatus = REFUND_PENDING` and create a full-refund task (assumption A22: full refund when the parcel was never received at origin; subject to gateway support).
 - If a payment is `PENDING`, cancel/expire the gateway session where possible.
 
 ### 3.13 Admin: Cancel After Receipt
@@ -750,9 +767,11 @@ Idempotency-Key: 4c7e...
 **Rules:**
 
 - Admin only; the payment must be `SUCCESS` (or `REFUND_PENDING` for a duplicate/late capture).
-- `amount` is a positive integer and must not exceed the captured amount minus any refunds already recorded.
+- `amount` is a positive integer and must not exceed the captured amount. MVP creates at most **one** refund record per original payment (partial or full); multiple partial refunds require dropping the unique partial index and are deferred.
 - `reason` is required (5–500 chars).
-- Create a `REFUND` payment record with `originalPaymentId`, `refundReason`, `refundedBy`, and `status = REFUND_PENDING`; call the gateway refund API outside the transaction, then mark `REFUNDED` and update the parcel to `REFUNDED` when confirmed.
+- If the target payment is `SUCCESS`: create a new `REFUND` record with `originalPaymentId`, `refundReason`, `refundedBy`, and `status = REFUND_PENDING`.
+- If the target payment is already `REFUND_PENDING` (a duplicate/late capture): process the refund on **that** record; do not create another.
+- Call the gateway refund API outside the transaction, then mark the refund record `REFUNDED` and set the parcel `paymentStatus = REFUNDED` when confirmed. The original `SUCCESS` payment stays `SUCCESS` and its `refundAmount` is incremented.
 - If the gateway does not support refunds, record the refund as a manual payout with an audit note instead of faking a gateway success.
 - Every refund is audited and idempotent; replaying the same key returns the stored result.
 
@@ -879,4 +898,5 @@ Use an in-memory store in development and Redis in production. Rate-limit respon
 7. Should admin reports support CSV export in MVP?
 8. Confirm the gateway session expiry (proposed 1 hour) and the booking expiry window (proposed 24 hours).
 9. Should a cancelled parcel's tracking page remain public? (Proposed: yes, with `CANCELLED` status.)
-10. Should API responses include a `requestId` header as well as the error body?
+10. Should API responses include a `requestId` header as well as the error body? (Proposed: yes, `X-Request-Id`.)
+11. Should duplicate/late verified payments be auto-refunded or admin-approved?

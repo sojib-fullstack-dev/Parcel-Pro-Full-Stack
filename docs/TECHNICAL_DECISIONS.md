@@ -58,7 +58,7 @@ Status values:
 | ADR-024 | Structured logging + error monitoring | Proposed |
 | ADR-025 | Deployment: Vercel + managed Node host + Atlas | Proposed |
 | ADR-026 | No real-time, uploads, or mobile in MVP | Proposed |
-| ADR-027 | Idempotency keys for booking and payment initiation | Proposed |
+| ADR-027 | Idempotency keys for booking, payment initiation, and refunds | Proposed |
 | ADR-028 | MongoDB location data vs static JSON | Proposed |
 
 ---
@@ -249,6 +249,7 @@ The client never connects to MongoDB. The API is the only authority.
 
 - Embed `sender` and `receiver` as `contactAddress` subdocuments.
 - Embed a `pricing` snapshot with rule version and computed amounts.
+- Snapshot `originDistrict` and `destinationDistrict` so public tracking and reports do not change when a branch is edited.
 - Reference users, branches, and pricing rules by `ObjectId`.
 
 **Alternatives:**
@@ -368,12 +369,13 @@ The client never connects to MongoDB. The API is the only authority.
 
 **Decision:**
 
-- Initiate payment server-side and store an internal payment record.
+- Initiate payment server-side and store an internal payment record with a unique `providerTranId`.
 - Verify every payment with SSLCommerz's validation API using `val_id`.
 - Verify amount, currency, and store ID.
 - Make IPN handling idempotent via `providerTransactionId`.
-- Use `Idempotency-Key` for initiation.
+- Use `Idempotency-Key` for booking, initiation, and refunds.
 - Enforce one successful payment per parcel/type with a partial unique index.
+- Record duplicate or late verified captures as `REFUND_PENDING` with `originalPaymentId`; never as a second `SUCCESS`.
 - Never trust the success redirect.
 
 **Alternatives:**
@@ -386,7 +388,7 @@ The client never connects to MongoDB. The API is the only authority.
 
 - More backend work, but correct.
 - Reconciliation job needed for missed IPNs.
-- Late payments for cancelled parcels need a refund path.
+- Late payments for cancelled/delivered parcels and duplicate captures need a refund path; they are recorded as `REFUND_PENDING`, not `SUCCESS`.
 
 ---
 
@@ -420,7 +422,7 @@ The client never connects to MongoDB. The API is the only authority.
 **Decision:**
 
 - Generate `PP` + 10 Crockford Base32 characters, random, with collision retry.
-- Public tracking uses a dedicated projection: status, location, time, safe message, districts.
+- Public tracking uses a dedicated projection: status, location, time, safe message, districts. It never includes COD amounts, payment/refund status, names, phones, or addresses.
 - Rate-limit the endpoint.
 - Return 404 for unknown IDs.
 
@@ -720,7 +722,7 @@ Remove the nested `.git` directories **only with your explicit permission**, pre
 
 **Context:** Double-clicks, retries, and network timeouts can duplicate bookings or payments.
 
-**Decision:** Require `Idempotency-Key` on booking and payment initiation. Store key + request hash + response for 24 hours. Replay the stored response for identical requests; reject reuse with a different body.
+**Decision:** Require `Idempotency-Key` on booking, payment initiation, and refunds. Store key + request hash + response for 24 hours. Replay the stored response for identical requests; reject reuse with a different body.
 
 **Alternatives:**
 
@@ -739,9 +741,9 @@ Remove the nested `.git` directories **only with your explicit permission**, pre
 
 **Status:** Proposed
 
-**Context:** Branch and address forms need consistent district/area values.
+**Context:** Branch and address forms need consistent division/district/area values.
 
-**Decision:** Start with a shared static JSON list of Bangladesh districts/areas (or a seeded `locations` collection) and validate against it. Move to a managed collection if admins need to edit locations.
+**Decision:** Start with a shared static JSON list of Bangladesh division/district/area values (or a seeded `locations` collection) and validate against it. Move to a managed collection if admins need to edit locations.
 
 **Alternatives:**
 
@@ -798,6 +800,7 @@ Severity reflects risk to the next phase.
 | No `.env.example` | Add in M0 |
 | No API versioning docs | Covered by `API_DESIGN.md` |
 | No OpenAPI | Add in M3/M7 |
+| Next 16 `proxy.ts` must live at `src/proxy.ts` when using `src/` | Document in M0; do not create root `proxy.ts` alongside `src/` |
 
 > Existing uncommitted work in `parcelpro-server` should be committed or stashed before M0 to avoid accidental loss.
 
@@ -818,7 +821,7 @@ Severity reflects risk to the next phase.
 | Q7 | Maximum weight and dimensions? | Validation/pricing | 50 kg, no volumetric |
 | Q8 | Official parcel categories? | Enum/UI | Proposed list |
 | Q9 | COD remittance/payout to sender? | Payment model | No payout in MVP |
-| Q10 | Refund policy (full/partial, fees)? | Cancellation/refund flow | Full refund before receipt |
+| Q10 | Refund policy (full/partial, fees)? | Cancellation/refund flow | Full refund before receipt; duplicate/late captures refunded in full |
 | Q11 | Can admin cancel `OUT_FOR_DELIVERY`? | State machine | No |
 | Q12 | Failed delivery attempts/returns? | Workflow | 3 attempts, then admin decision |
 | Q13 | Multiple admins / super-admin? | Role model | Multiple admins, no super-admin |
@@ -828,7 +831,7 @@ Severity reflects risk to the next phase.
 | Q17 | Employee ID format? | Validation | `EMP-####` |
 | Q18 | Location data source? | Seed/validation | Static JSON or seeded collection |
 | Q19 | Audit log retention? | Storage/privacy | 2 years |
-| Q20 | Payment window before expiry? | Jobs/state | 24 hours |
+| Q20 | Payment window before expiry? | Jobs/state | Gateway session 1 hour; unpaid booking 24 hours |
 
 ### 5.2 Can Defer to a Later Milestone
 
@@ -849,6 +852,7 @@ Severity reflects risk to the next phase.
 | Q33 | SSLCommerz sandbox credentials? | Needed before M6 |
 | Q34 | Google OAuth credentials? | Needed before M2 |
 | Q35 | Production domains? | Needed before M9 |
+| Q36 | Auto-refund duplicate/late verified payments, or admin approval? | Admin approval with audit |
 
 ---
 
@@ -866,7 +870,7 @@ Please reply with:
 
 1. **Approved / change requested** for each ADR, or a blanket approval.
 2. **Answers to Q1–Q20** (the blocking questions).
-3. **Confirmation of assumptions A1–A25** in `PROJECT_OVERVIEW.md`.
+3. **Confirmation of assumptions A1–A30** in `PROJECT_OVERVIEW.md`.
 4. **Permission** for any folder moves or `.git` changes (ADR-020).
 5. **Approval to begin M0** (foundations only, no feature code).
 

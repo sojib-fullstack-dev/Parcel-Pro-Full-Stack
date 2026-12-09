@@ -88,7 +88,7 @@ The original proposal is a good starting point but is not safe to implement as-i
 | # | Issue | Why it matters | Recommended fix |
 |---|---|---|---|
 | M1 | No status enum | Cannot reconcile gateway states | `INITIATED`, `PENDING`, `SUCCESS`, `FAILED`, `CANCELLED`, `REFUND_PENDING`, `REFUNDED` |
-| M2 | No gateway transaction/validation IDs | Cannot verify or deduplicate | `providerTranId` (internal reference), `providerTransactionId`, `providerValidationId`; unique sparse |
+| M2 | No gateway transaction/validation IDs | Cannot verify or deduplicate | `providerTranId` (internal reference), `providerTransactionId`, `providerValidationId`; unique partial on string type |
 | M3 | No idempotency key | Double-click creates two payments | Unique `idempotencyKey`; request replay |
 | M4 | No COD collector/tendered/change fields | Cash reconciliation is impossible | `collectedBy`, `tenderedAmount`, `changeAmount` |
 | M5 | No refund fields | Refund history is lost | `originalPaymentId`, `refundAmount`, `refundReason`, `refundedBy`, `refundedAt` |
@@ -116,8 +116,8 @@ The original proposal is a good starting point but is not safe to implement as-i
 |---|---|
 | `pricing_rules` | Prices must be versioned, auditable, and changeable without a deploy |
 | `audit_logs` | Admin actions (cancel, refund, role change, branch deactivation) need accountability |
-| `idempotency_keys` | Safe retries for booking and payment initiation |
-| `locations` (optional) | Consistent district/area dropdowns and validation |
+| `idempotency_keys` | Safe retries for booking, payment initiation, and refunds |
+| `locations` (optional) | Consistent division/district/area dropdowns and validation |
 
 ### 2.8 Relationship and Constraint Gaps
 
@@ -152,7 +152,7 @@ The original proposal is a good starting point but is not safe to implement as-i
 |---|---|---|---|
 | Identity, email, password hash, OAuth accounts, sessions, verification tokens | Better Auth | `user`, `account`, `session`, `verification` | Only through Better Auth APIs |
 | Role, ban state | Better Auth admin plugin | `user` | Through Better Auth admin APIs only |
-| Phone, employee ID, branch assignment | Application fields on `user` | `user` | Through admin service / Better Auth update APIs |
+| Phone, employee ID, branch assignment | Application fields on `user` | `user` | Phone via Better Auth profile update; employee ID/branch via admin service only |
 | Branches, parcels, tracking, payments, pricing, audit | Application | App collections | Through services |
 
 **Rule:** never add `password`, `passwordHash`, `resetToken`, or `sessionToken` to an application Mongoose model. Authentication writes must go through the Better Auth instance.
@@ -454,6 +454,7 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 { inTransitToBranchId: 1, parcelStatus: 1 }
 { parcelStatus: 1, createdAt: -1 }
 { paymentType: 1, paymentStatus: 1 }
+{ paymentType: 1, paymentStatus: 1, parcelStatus: 1 }
 { paymentStatus: 1, updatedAt: -1 }
 { receiver.phone: 1 }
 { createdAt: -1 }
@@ -492,6 +493,7 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 | `UNPAID` (COD) | Delivery with cash | `PAID` | Atomic with delivery |
 | `UNPAID` (COD) | Cancelled before delivery | `UNPAID` | No money collected |
 | `PAID` | Late/duplicate verified payment for cancelled/delivered parcel | `REFUND_PENDING` | Never resurrect the parcel |
+| `UNPAID`/`FAILED` (cancelled parcel) | Late verified payment | `REFUND_PENDING` | Money captured after cancellation; refund path |
 | `REFUND_PENDING` | Refund completed | `REFUNDED` | Terminal for payment status |
 
 ### 5.6 `tracking_histories`
@@ -544,13 +546,13 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 | `status` | enum `INITIATED`, `PENDING`, `SUCCESS`, `FAILED`, `CANCELLED`, `REFUND_PENDING`, `REFUNDED` | yes | |
 | `amount` | int | yes | BDT; required amount |
 | `currency` | string | yes | `BDT` |
-| `providerTranId` | string, nullable | no | Required for `SSLCOMMERZ`; server-generated; unique sparse; used to match the IPN. `null` for COD. |
-| `providerTransactionId` | string, nullable | no | SSLCommerz `bank_tran_id` or equivalent; unique sparse |
+| `providerTranId` | string, nullable | no | Required for `SSLCOMMERZ`; server-generated; unique partial on string type; used to match the IPN. Omitted (not `null`) for COD. |
+| `providerTransactionId` | string, nullable | no | SSLCommerz `bank_tran_id` or equivalent; unique partial on string type |
 | `providerValidationId` | string, nullable | no | SSLCommerz `val_id` |
 | `providerSessionKey` | string, nullable | no | Gateway session key |
 | `providerStatus` | string, nullable | no | Raw gateway status (sanitized) |
 | `providerResponse` | object, nullable | no | Sanitized subset only |
-| `idempotencyKey` | string, nullable | no | Unique sparse |
+| `idempotencyKey` | string, nullable | no | Unique partial on string type |
 | `failureReason` | string, nullable | no | |
 | `tenderedAmount` | int, nullable | no | Cash received (COD) |
 | `changeAmount` | int, nullable | no | Cash returned (COD) |
@@ -568,11 +570,12 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 **Indexes:**
 
 ```text
-{ providerTranId: 1 } unique, sparse
-{ providerTransactionId: 1 } unique, sparse
-{ idempotencyKey: 1 } unique, sparse
+{ providerTranId: 1 } unique, partial { providerTranId: { $type: "string" } }
+{ providerTransactionId: 1 } unique, partial { providerTransactionId: { $type: "string" } }
+{ idempotencyKey: 1 } unique, partial { idempotencyKey: { $type: "string" } }
 { parcelId: 1, type: 1 } unique, partial { status: "SUCCESS" }
 { originalPaymentId: 1 }
+{ originalPaymentId: 1 } unique, partial { type: "REFUND" }   # MVP: one refund record per original payment
 { customerId: 1, createdAt: -1 }
 { status: 1, createdAt: -1 }
 { type: 1, status: 1 }
@@ -582,7 +585,8 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 **Rules:**
 
 - Exactly one successful `PREPAID` payment and one successful `COD` payment per parcel.
-- `providerTranId` is generated server-side before the gateway call for `SSLCOMMERZ` payments and is unique; it is the lookup key for the IPN. It is `null` for `COD`.
+- `providerTranId` is generated server-side before the gateway call for `SSLCOMMERZ` payments and is unique; it is the lookup key for the IPN. It is **omitted** for `COD`.
+- Unique provider/idempotency indexes use a partial filter on string type, not `sparse`. MongoDB's `sparse` still indexes explicit `null` values, so a second `null` would violate the unique index; always omit the field instead of writing `null`.
 - A `REFUND` record may be added; the original success record is not deleted. It must set `originalPaymentId`.
 - A verified payment that arrives for a cancelled/delivered parcel, or a second verified payment for an already-paid parcel/type, is recorded with `status = REFUND_PENDING` and `originalPaymentId` set to the primary payment. It is **never** recorded as a second `SUCCESS`.
 - `amount` must equal `parcel.totalPayable` for prepaid and COD in MVP. For `REFUND` records, `amount` is the amount being returned and must be `<=` the original captured amount.
@@ -590,6 +594,7 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 - Never store card numbers, CVV, full gateway payloads, or credentials.
 - Gateway amount/currency must match the expected values before marking success.
 - Refund creation requires `refundReason`, `refundedBy`, and an `Idempotency-Key`; a completed refund cannot be replayed into a second refund.
+- MVP creates **one** `REFUND` record per original payment (its `amount` may be less than the captured amount, i.e. a single partial refund). Enforce this with a partial unique index on `{ originalPaymentId: 1 }` where `type = "REFUND"`. Multi-tranche partial refunds are deferred and would require dropping that index.
 
 **Payment record status transitions:**
 
@@ -599,9 +604,11 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 | `PENDING` | Verified success, first payment | `SUCCESS` |
 | `PENDING` | Gateway failure | `FAILED` |
 | `PENDING` | Customer/admin cancels session | `CANCELLED` |
-| `SUCCESS` | Admin refund initiated | `REFUND_PENDING` |
-| `REFUND_PENDING` | Gateway confirms refund | `REFUNDED` |
-| `PENDING`/`SUCCESS` | Duplicate or late verified capture | `REFUND_PENDING` (new record, `originalPaymentId` set) |
+| `INITIATED` (new `REFUND` record) | Admin approves refund | `REFUND_PENDING` |
+| `REFUND_PENDING` (the `REFUND` record) | Gateway confirms refund | `REFUNDED` |
+| `PENDING` (new attempt) | Duplicate or late verified capture | `REFUND_PENDING` on the new record (`originalPaymentId` set); the existing `SUCCESS` record is unchanged |
+
+> **Refund accounting:** the original captured payment keeps `status = SUCCESS`; its `refundAmount` is incremented. The separate `REFUND` record owns the refund lifecycle. Parcel `paymentStatus` moves to `REFUND_PENDING` and then `REFUNDED`.
 
 ### 5.8 `pricing_rules`
 
@@ -693,7 +700,7 @@ Used inside `parcels.sender` and `parcels.receiver` with `_id: false`.
 
 - Same key + same request hash → replay stored response.
 - Same key + different request hash → `409 IDEMPOTENCY_KEY_REUSED`.
-- Booking and payment initiation require this header.
+- Booking, payment initiation, and refunds require this header.
 
 ### 5.11 `locations` (optional, recommended)
 
@@ -848,13 +855,15 @@ PRICING_RULE_ACTIVATED
 | `parcels` | `{ inTransitToBranchId: 1, parcelStatus: 1 }` | Inbound queue |
 | `parcels` | `{ parcelStatus: 1, createdAt: -1 }` | Admin filters/reports |
 | `parcels` | `{ paymentType: 1, paymentStatus: 1 }` | COD outstanding |
+| `parcels` | `{ paymentType: 1, paymentStatus: 1, parcelStatus: 1 }` | COD outstanding, non-terminal |
 | `parcels` | `{ receiver.phone: 1 }` | Support lookup |
 | `tracking_histories` | `{ parcelId: 1, occurredAt: 1, _id: 1 }` | Timeline |
-| `payments` | `{ providerTranId: 1 }` unique sparse | IPN lookup |
-| `payments` | `{ providerTransactionId: 1 }` unique sparse | IPN dedupe |
+| `payments` | `{ providerTranId: 1 }` unique partial `{ $type: "string" }` | IPN lookup |
+| `payments` | `{ providerTransactionId: 1 }` unique partial `{ $type: "string" }` | IPN dedupe |
 | `payments` | `{ originalPaymentId: 1 }` | Refund/duplicate linkage |
-| `payments` | `{ idempotencyKey: 1 }` unique sparse | Retry safety |
-| `payments` | `{ parcelId: 1, type: 1 }` unique partial | One success per type |
+| `payments` | `{ originalPaymentId: 1 }` unique partial `{ type: "REFUND" }` | One refund record per original (MVP) |
+| `payments` | `{ idempotencyKey: 1 }` unique partial `{ $type: "string" }` | Retry safety |
+| `payments` | `{ parcelId: 1, type: 1 }` unique partial `{ status: "SUCCESS" }` | One success per type |
 | `payments` | `{ customerId: 1, createdAt: -1 }` | Payment history |
 | `payments` | `{ status: 1, createdAt: -1 }` | Reconciliation |
 | `payments` | `{ type: 1, status: 1 }` | COD reports |
@@ -883,8 +892,8 @@ PRICING_RULE_ACTIVATED
 | `destinationBranchId` | Must exist and be active at booking; its district should equal `receiver.district` (proposed) |
 | `originDistrict` / `destinationDistrict` | Must equal the respective branch districts at booking; immutable snapshot |
 | `division` | Must match the selected `district` in the location list |
-| `providerTranId` | Server-generated, unique, immutable; required for `SSLCOMMERZ`, `null` for `COD` |
-| `originalPaymentId` | Required for `REFUND` records and duplicate/late captures; must reference a successful payment on the same parcel |
+| `providerTranId` | Server-generated, unique, immutable; required for `SSLCOMMERZ`, omitted for `COD` |
+| `originalPaymentId` | Required for `REFUND` records; for duplicate/late captures, required when a primary successful payment exists. Must reference a payment on the same parcel. |
 | `estimatedDeliveryDate` | Optional; if present, must be a valid date and not in the past at booking |
 | `deliveryAttempts` | Integer, `0 <= n <= maxAttempts` (configurable; proposed 3) |
 | `phone` | E.164 Bangladesh: `^\+8801[3-9]\d{8}$` |
@@ -900,7 +909,7 @@ PRICING_RULE_ACTIVATED
 | `employeeId` | `^EMP-\d{4,6}$` (proposed) |
 | `pricing.version` | Positive integer, unique |
 | `payment.amount` | Positive integer, equals `parcel.totalPayable` |
-| `refundAmount` | Positive integer, `<=` original successful amount |
+| `refundAmount` | On a `REFUND` record: positive integer `<=` captured amount. On the original payment: accumulator, `0 <= n <= captured amount` |
 | `cancelReason` | 5–500 chars, required for admin cancellation |
 | ObjectId params | Validate with `mongoose.isValidObjectId` before querying |
 

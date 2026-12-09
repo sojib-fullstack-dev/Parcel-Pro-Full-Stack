@@ -16,7 +16,7 @@ The system has **three authenticated roles** and one unauthenticated actor:
 |---|---|---|
 | Visitor | No | Browse the public site, calculate delivery fees, track a parcel by tracking ID |
 | Customer | Yes | Book parcels, pay, cancel (before hand-over), view history, track |
-| Branch Operator | Yes | Receive, dispatch, and deliver parcels belonging to their own branch |
+| Branch Operator | Yes | Receive, dispatch, and deliver parcels at or inbound to their own branch |
 | Admin | Yes | Full platform management, reports, exceptions, refunds, audit |
 
 > **Important distinction:** "Visitor" is not a database role. It is simply a request with no session. The database role enum is only `CUSTOMER`, `OPERATOR`, `ADMIN`.
@@ -46,7 +46,7 @@ ParcelPro replaces spreadsheets, phone calls, and ad-hoc payment checks with an 
 5. Branch-scoped operator workflows.
 6. Prepaid payments through SSLCommerz (sandbox first) with server-side verification.
 7. COD collection enforced before delivery completion.
-8. Admin management of branches, operators, parcels, payments, pricing, and reports.
+8. Admin management of branches, operators, users, parcels, payments/refunds, pricing, and reports.
 9. Role-based access control enforced on the server, not just hidden in the UI.
 10. An append-only tracking and audit trail.
 
@@ -106,7 +106,7 @@ These are explicitly deferred so the first release stays achievable:
 | Mark out for delivery | Yes | |
 | Complete delivery with proof | Yes | COD guard |
 | Record COD cash | Yes | Atomic with delivery |
-| Failed delivery attempt | Yes | Returns parcel to destination branch |
+| Failed delivery attempt | Yes | Increments attempt count; returns parcel to destination branch |
 | View branch tracking history | Yes | No edit/delete |
 
 ### 5.4 Admin
@@ -118,11 +118,11 @@ These are explicitly deferred so the first release stays achievable:
 | View all parcels + filters | Yes | |
 | Cancel after origin receipt | Yes | Reason + audit, where permitted |
 | Payments list + COD outstanding | Yes | |
-| Refund prepaid payments | Yes | Gateway support dependent |
+| Refund prepaid/duplicate/late payments | Yes | Gateway support dependent; idempotent and audited |
 | Pricing rule management | Yes | Versioned |
 | Reports and analytics | Yes | Volume, revenue, COD, branch performance |
 | Audit log viewer | Yes | Append-only |
-| User ban/unban | Yes | Better Auth admin plugin |
+| User management (detail, ban/unban, role change, revoke sessions) | Yes | Better Auth admin plugin; last-admin guard |
 
 ### 5.5 Platform
 
@@ -154,7 +154,7 @@ Detailed rules live in `PARCEL_WORKFLOW.md`.
 
 ### 6.2 Payment Types
 
-- `PREPAID`: customer pays through SSLCommerz before the parcel is booked.
+- `PREPAID`: customer pays through SSLCommerz before the booking is confirmed (`BOOKED`); the parcel starts in `PENDING_PAYMENT`.
 - `COD`: customer pays cash when the parcel is delivered.
 
 ### 6.3 COD Rule
@@ -170,15 +170,15 @@ The delivery transition and the COD payment record must be committed together.
 
 - Customer: may cancel only before the origin branch receives the parcel.
 - After origin receipt: only Admin may cancel, with a reason, where the state machine permits.
-- `DELIVERED` and `CANCELLED` are terminal and cannot change.
-- Prepaid refunds follow the refund policy (to be confirmed — see open questions).
+- `DELIVERED` and `CANCELLED` are terminal and cannot change; `RETURNED` is reserved and not implemented in MVP.
+- Prepaid refunds: full refund when the parcel was never received at origin (A22); after receipt, case-by-case and admin-approved (open).
 
 ### 6.5 Branch Rules
 
 - `branchCode` is unique.
 - Only active branches can be selected for new bookings.
 - Every operator belongs to exactly one branch.
-- Operators can only read or act on parcels at their assigned branch.
+- Operators can only read or act on parcels at, out for delivery from, or inbound to their assigned branch.
 - Deactivating a branch does not delete its history or cancel in-flight parcels.
 
 ### 6.6 Tracking
@@ -186,13 +186,14 @@ The delivery transition and the COD payment record must be committed together.
 - Every movement creates exactly one tracking history entry.
 - Entries contain date/time (UTC stored, Asia/Dhaka displayed), location, status, and actor.
 - Tracking history is append-only: never edited, never deleted.
-- Public tracking exposes only status, location, time, and a safe message. No names, phone numbers, addresses, staff identities, or internal IDs.
+- Public tracking exposes only status, location, time, and a safe message. No names, phone numbers, addresses, staff identities, internal IDs, COD amounts, or payment/refund status.
 
 ### 6.7 Payment Security
 
 - Never trust the browser success redirect.
 - Verify every payment server-to-server with SSLCommerz.
-- Prevent duplicate successful payments per parcel.
+- Prevent duplicate successful payments per parcel and payment type.
+- Record duplicate or late verified captures as `REFUND_PENDING`; never as a second `SUCCESS`.
 - Allow retrying an unfinished prepaid payment.
 - Verify gateway notifications and make them idempotent.
 
@@ -253,6 +254,11 @@ These are **proposed** assumptions. Each one must be confirmed or corrected befo
 | A23 | Admin may cancel an `OUT_FOR_DELIVERY` parcel only after it is returned to the branch (proposed) | Operational policy |
 | A24 | Parcel categories are `DOCUMENT`, `ELECTRONICS`, `CLOTHING`, `FOOD`, `FRAGILE`, `COSMETICS`, `BOOKS`, `OTHER` (proposed) | Validation/UI |
 | A25 | Tracking IDs are random, not sequential, to reduce enumeration | Privacy |
+| A26 | Duplicate or late verified payments are recorded as `REFUND_PENDING` and refunded; they are never stored as a second `SUCCESS` | Double-credit/reporting |
+| A27 | Public tracking never shows the COD amount, payment status, or refund status | Privacy |
+| A28 | Gateway sessions expire after 1 hour; an unpaid `PENDING_PAYMENT` booking expires after 24 hours and may be retried within that window | UX/cleanup |
+| A29 | Operators can see receiver contact details only for parcels at their branch, out for delivery from it, or inbound to it; no cross-branch access | Privacy/operations |
+| A30 | Weight-correction reprice is admin-only and audited, and only if Q6 is approved; otherwise declared weight is final | Pricing disputes |
 
 ---
 
@@ -335,7 +341,7 @@ Inspected on 2026-12-08. **No files were modified.**
 
 Before implementation begins, the following must be confirmed:
 
-- [ ] The 25 assumptions in section 8 are accepted or corrected.
+- [ ] The 30 assumptions in section 8 are accepted or corrected.
 - [ ] The open questions in `TECHNICAL_DECISIONS.md` are answered.
 - [ ] The proposed database schema is approved.
 - [ ] The role/permission matrix is approved.

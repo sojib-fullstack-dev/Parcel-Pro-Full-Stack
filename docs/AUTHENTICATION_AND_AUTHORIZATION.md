@@ -76,7 +76,9 @@ Better Auth owns these collections:
 | `banReason` | string | **No** | Admin plugin |
 | `banExpires` | date | **No** | Admin plugin |
 
-> Better Auth's `additionalFields` supports `input: false` for fields that must not be accepted from the client. Use it for `role`, `employeeId`, and `branchId`, and update them only through server-side admin services.
+> Better Auth's `additionalFields` supports `input: false` for fields that must not be accepted from the client. Use it for `employeeId` and `branchId`; the admin plugin already protects `role` and ban fields. Update all of them only through server-side admin services.
+
+> `phone` is client-writable for the user's own profile, but it must be normalized to E.164 before save. Uniqueness is enforced by a partial index created by `ensure-indexes`, not assumed from `additionalFields`.
 
 ### 3.2 Illustrative configuration (not implementation)
 
@@ -229,6 +231,7 @@ The optimistic `proxy.ts` guard only checks that a session cookie exists. It is 
 - Email is normalized to lowercase and unique.
 - Do not reveal whether an email exists during login/reset (generic messages).
 - Rate-limit signup and login.
+- **Verification behavior:** with `requireEmailVerification: true`, Better Auth blocks sign-in until the email is verified, which is stricter than "verified before booking." If unverified users should be able to log in and browse, set it to `false` and enforce `emailVerified` at booking and payment initiation instead. Choose one model and test it; do not rely on both implicitly.
 
 ### 5.2 Google Sign-In
 
@@ -518,6 +521,7 @@ Audit logs are append-only and visible to admins only.
 | Google client secret | Server env | Client bundle |
 | SSLCommerz store password | Server env | Client bundle |
 | SMTP password | Server env | Client bundle |
+| IP hash salt | Server env | Client bundle, logs |
 | Database URL | Server env | Client bundle |
 
 - Generate `BETTER_AUTH_SECRET` with at least 32 random bytes.
@@ -556,8 +560,9 @@ Audit logs are append-only and visible to admins only.
 
 - [ ] A customer can retry an unfinished payment.
 - [ ] A customer cannot pay for another customer's parcel.
-- [ ] A cancelled parcel cannot be paid.
-- [ ] A successful payment cannot be duplicated.
+- [ ] A cancelled parcel cannot be marked paid; a late verified capture is recorded as `REFUND_PENDING`.
+- [ ] A successful payment cannot be duplicated; a duplicate capture is recorded as `REFUND_PENDING`.
+- [ ] A retried IPN for a `REFUND_PENDING`/`REFUNDED` record does not create a second refund.
 
 ### Security
 
@@ -571,7 +576,7 @@ Audit logs are append-only and visible to admins only.
 
 ## 14. Open Questions
 
-1. Is email verification required before booking, or only before prepaid payment?
+1. Confirm assumption A13: email verification required before **booking** (recommended), or only before prepaid payment?
 2. Should customers be able to change their email after signup? If yes, what verification flow?
 3. Are multiple admins allowed? Is there a super-admin role?
 4. Should operators be able to reset their own password via email?
@@ -580,6 +585,6 @@ Audit logs are append-only and visible to admins only.
 7. Are preview deployments allowed as trusted origins?
 8. Should phone number be required before booking?
 9. Do we need 2FA for admins? (Recommended later.)
-10. Should operators see customer phone numbers for parcels at their branch? (Required for delivery, but scope it.)
+10. Should operators see customer phone numbers for parcels at their branch? (A29: yes, scoped to at/out-for-delivery/inbound parcels.)
 11. What is the policy for a banned user's in-flight parcels?
-12. Should the API and client be on the same registrable domain in production? (Recommended yes.)
+12. Should the API and client be on the same registrable domain in production? (ADR-005: yes, required for the cookie model.)
