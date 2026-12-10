@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, Menu } from "lucide-react";
+import { ArrowRight, Loader2, LogOut, MapPin, Menu } from "lucide-react";
+import { toast } from "sonner";
 
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -14,8 +16,32 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { NAV_LINKS } from "@/data/homepage-data";
+import { authClient } from "@/lib/auth/client";
 
 export function Navbar() {
+  const { data: session } = authClient.useSession();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        toast.error(
+          result.error.message || "Could not sign out. Please try again."
+        );
+        return;
+      }
+
+      toast.success("Signed out successfully.");
+    } catch {
+      toast.error("Unable to sign out. Please check your connection.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -47,23 +73,53 @@ export function Navbar() {
             Track Parcel
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-slate-200 text-slate-700 hover:bg-slate-100"
-            render={<Link href="/login" />}
-          >
-            Login
-          </Button>
+          {session?.user ? (
+            <div className="flex items-center gap-2.5">
+              <div className="max-w-[160px] text-right leading-tight">
+                <p className="truncate text-sm font-semibold text-slate-900">
+                  {session.user.name}
+                </p>
+                <p className="text-[11px] font-semibold tracking-wide text-teal-700 uppercase">
+                  {session.user.role ?? "CUSTOMER"}
+                </p>
+              </div>
 
-          <Button
-            size="sm"
-            className="gap-1.5 bg-teal-600 text-white shadow-sm shadow-teal-600/20 hover:bg-teal-700"
-            render={<Link href="/register" />}
-          >
-            Get Started
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-          </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className="gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-100"
+              >
+                {isSigningOut ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="size-4" aria-hidden="true" />
+                )}
+                Sign Out
+              </Button>
+            </div>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-slate-200 text-slate-700 hover:bg-slate-100"
+                render={<Link href="/login" />}
+              >
+                Login
+              </Button>
+
+              <Button
+                size="sm"
+                className="gap-1.5 bg-teal-600 text-white shadow-sm shadow-teal-600/20 hover:bg-teal-700"
+                render={<Link href="/register" />}
+              >
+                Get Started
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
@@ -128,28 +184,64 @@ export function Navbar() {
                 </nav>
 
                 <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-4">
-                  <SheetClose
-                    render={
-                      <Button
-                        variant="outline"
-                        className="w-full justify-center"
-                        render={<Link href="/login" />}
-                      />
-                    }
-                  >
-                    Login
-                  </SheetClose>
-                  <SheetClose
-                    render={
-                      <Button
-                        className="w-full justify-center gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
-                        render={<Link href="/register" />}
-                      />
-                    }
-                  >
-                    Get Started
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </SheetClose>
+                  {session?.user ? (
+                    <>
+                      <div className="rounded-lg bg-slate-50 px-3 py-2">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {session.user.name}
+                        </p>
+                        <p className="text-[11px] font-semibold tracking-wide text-teal-700 uppercase">
+                          {session.user.role ?? "CUSTOMER"}
+                        </p>
+                      </div>
+
+                      <SheetClose
+                        render={
+                          <Button
+                            variant="outline"
+                            onClick={handleSignOut}
+                            disabled={isSigningOut}
+                            className="w-full justify-center gap-2"
+                          />
+                        }
+                      >
+                        {isSigningOut ? (
+                          <Loader2
+                            className="size-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <LogOut className="size-4" aria-hidden="true" />
+                        )}
+                        Sign Out
+                      </SheetClose>
+                    </>
+                  ) : (
+                    <>
+                      <SheetClose
+                        render={
+                          <Button
+                            variant="outline"
+                            className="w-full justify-center"
+                            render={<Link href="/login" />}
+                          />
+                        }
+                      >
+                        Login
+                      </SheetClose>
+                      <SheetClose
+                        render={
+                          <Button
+                            className="w-full justify-center gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                            render={<Link href="/register" />}
+                          />
+                        }
+                      >
+                        Get Started
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </SheetClose>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>

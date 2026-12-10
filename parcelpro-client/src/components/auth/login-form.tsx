@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Info, Loader2, Mail } from "lucide-react";
+import { toast } from "sonner";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
@@ -79,18 +80,24 @@ export function LoginForm() {
       });
 
       if (result.error) {
-        setErrorMessage(
-          result.error.message || "Invalid email or password. Please try again."
-        );
+        const message =
+          result.error.message ||
+          "Invalid email or password. Please try again.";
+
+        setErrorMessage(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Logged in successfully.");
       router.push("/");
       router.refresh();
     } catch {
-      setErrorMessage(
-        "Unable to reach the authentication server. Please check that the backend is running."
-      );
+      const message =
+        "Unable to reach the authentication server. Please check that the backend is running.";
+
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

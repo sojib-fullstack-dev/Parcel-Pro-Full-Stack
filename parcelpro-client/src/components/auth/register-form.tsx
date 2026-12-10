@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Info, Loader2, Mail, User } from "lucide-react";
+import { toast } from "sonner";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
@@ -93,19 +94,24 @@ export function RegisterForm() {
       });
 
       if (result.error) {
-        setErrorMessage(
+        const message =
           result.error.message ||
-            "Could not create your account. Please try again."
-        );
+          "Could not create your account. Please try again.";
+
+        setErrorMessage(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Account created successfully. Welcome!");
       router.push("/");
       router.refresh();
     } catch {
-      setErrorMessage(
-        "Unable to reach the authentication server. Please check that the backend is running."
-      );
+      const message =
+        "Unable to reach the authentication server. Please check that the backend is running.";
+
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

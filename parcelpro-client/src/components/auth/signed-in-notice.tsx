@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, LogOut } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,18 @@ export function SignedInNotice({ name, email, role }: SignedInNoticeProps) {
   const handleSignOut = async () => {
     setIsSigningOut(true);
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        toast.error(
+          result.error.message || "Could not sign out. Please try again."
+        );
+        return;
+      }
+
+      toast.success("Signed out successfully.");
+    } catch {
+      toast.error("Unable to sign out. Please check your connection.");
     } finally {
       setIsSigningOut(false);
     }
