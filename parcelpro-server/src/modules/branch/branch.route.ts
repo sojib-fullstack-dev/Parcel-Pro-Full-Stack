@@ -1,6 +1,6 @@
 
-import  express from "express"
-import { BranchController } from "./branch.controller";
+import express from "express";
+import { BranchController } from "./branch.controller.js";
 const router = express.Router();
 
 router.get('/', BranchController.getAllBranches);

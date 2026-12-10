@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { IBranch } from './branch.interface';
+import { IBranch } from './branch.interface.js';
 
 const branchSchema = new Schema<IBranch>(
   {

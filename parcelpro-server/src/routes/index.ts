@@ -1,6 +1,6 @@
 
 import { Router } from 'express';
-import { BranchRouter } from '../modules/branch/branch.route';
+import { BranchRouter } from '../modules/branch/branch.route.js';
 
 const router = Router();
 const moduleRoutes = [

@@ -1,7 +1,5 @@
-import { error } from "node:console";
-import { IBranch } from "./branch.interface";
-import { Branch } from "./branch.model";
-import { backup } from "node:sqlite";
+import { IBranch } from "./branch.interface.js";
+import { Branch } from "./branch.model.js";
 
 const getAllBranches= async()=>{
    const branches= await Branch.find();

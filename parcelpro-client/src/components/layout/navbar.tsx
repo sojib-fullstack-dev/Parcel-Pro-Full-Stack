@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Info, MapPin, Menu, X } from "lucide-react";
+import { ArrowRight, MapPin, Menu } from "lucide-react";
 
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -17,10 +16,6 @@ import {
 import { NAV_LINKS } from "@/data/homepage-data";
 
 export function Navbar() {
-  const [authNotice, setAuthNotice] = useState<"login" | "register" | null>(
-    null
-  );
-
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -56,9 +51,7 @@ export function Navbar() {
             variant="outline"
             size="sm"
             className="border-slate-200 text-slate-700 hover:bg-slate-100"
-            onClick={() =>
-              setAuthNotice((prev) => (prev === "login" ? null : "login"))
-            }
+            render={<Link href="/login" />}
           >
             Login
           </Button>
@@ -66,9 +59,7 @@ export function Navbar() {
           <Button
             size="sm"
             className="gap-1.5 bg-teal-600 text-white shadow-sm shadow-teal-600/20 hover:bg-teal-700"
-            onClick={() =>
-              setAuthNotice((prev) => (prev === "register" ? null : "register"))
-            }
+            render={<Link href="/register" />}
           >
             Get Started
             <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -142,7 +133,7 @@ export function Navbar() {
                       <Button
                         variant="outline"
                         className="w-full justify-center"
-                        onClick={() => setAuthNotice("login")}
+                        render={<Link href="/login" />}
                       />
                     }
                   >
@@ -152,7 +143,7 @@ export function Navbar() {
                     render={
                       <Button
                         className="w-full justify-center gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
-                        onClick={() => setAuthNotice("register")}
+                        render={<Link href="/register" />}
                       />
                     }
                   >
@@ -165,36 +156,6 @@ export function Navbar() {
           </Sheet>
         </div>
       </div>
-
-      {authNotice && (
-        <div
-          role="status"
-          className="border-t border-teal-200 bg-teal-50/95 px-4 py-2.5 text-sm text-teal-950"
-        >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:px-2 lg:px-4">
-            <p className="flex items-center gap-2 text-xs sm:text-sm">
-              <Info
-                className="size-4 shrink-0 text-teal-700"
-                aria-hidden="true"
-              />
-              <span>
-                {authNotice === "login"
-                  ? "Customer, Operator, and Admin login is not connected yet — this preview covers the public Homepage UI."
-                  : "Account registration & online parcel booking will be enabled in the upcoming authentication & booking release."}
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={() => setAuthNotice(null)}
-              className="rounded-md p-1 text-teal-700 transition-colors hover:bg-teal-100"
-              aria-label="Dismiss notice"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
-

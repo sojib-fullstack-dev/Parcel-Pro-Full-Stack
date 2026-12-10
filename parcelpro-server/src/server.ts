@@ -1,29 +1,19 @@
-
-
-import express from 'express'
-import app from './app';
-import connectDB from './config/db';
-import env from './config/env';
-
-const port = 8000
-
-
-app.get('/', (req, res) => {
-  res.send('Hello World!')
-})
-
-
-
+import app from "./app.js";
+import connectDB from "./config/db.js";
+import env from "./config/env.js";
+import { initAuth } from "./modules/auth/auth.config.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
+    initAuth();
     app.listen(env.PORT, () => {
       console.log(`Server running on port ${env.PORT}`);
     });
   } catch (error) {
-    console.error('Application startup failed:', error);
+    console.error("Application startup failed:", error);
     process.exit(1);
   }
 };
+
 startServer();

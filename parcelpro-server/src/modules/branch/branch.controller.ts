@@ -1,5 +1,5 @@
-import { NextFunction, Request, Response } from "express"
-import { BranchService } from "./branch.service"
+import { NextFunction, Request, Response } from "express";
+import { BranchService } from "./branch.service.js";
 
 const getAllBranches= async (req: Request, res: Response, next:NextFunction)=>{
     
