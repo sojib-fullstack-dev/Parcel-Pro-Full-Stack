@@ -5,6 +5,7 @@ import { jwt } from "better-auth/plugins";
 import mongoose from "mongoose";
 import env from "../../config/env.js";
 import { JWT_AUDIENCE, JWT_ISSUER } from "../../config/jwt.js";
+import { appRoles, ROLES } from "./auth.roles.js";
 
 function createAuthInstance() {
   const db = mongoose.connection.db;
@@ -46,8 +47,9 @@ function createAuthInstance() {
     },
     plugins: [
       admin({
-        defaultRole: "CUSTOMER",
-        adminRoles: ["ADMIN"],
+        defaultRole: ROLES.CUSTOMER,
+        adminRoles: [ROLES.ADMIN],
+        roles: appRoles,
       }),
       jwt({
         jwt: {
@@ -58,7 +60,7 @@ function createAuthInstance() {
           definePayload: ({ user }) => ({
             email: user.email,
             name: user.name,
-            role: user.role ?? "CUSTOMER",
+            role: user.role ?? ROLES.CUSTOMER,
             branchId: user.branchId ?? null,
             employeeId: user.employeeId ?? null,
             banned: user.banned ?? false,

@@ -1,0 +1,21 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { UserDirectory } from "@/components/dashboard/user-directory";
+
+export default function AdminUsersPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Admin"
+        title="Manage users"
+        description="Everyone with a ParcelPro account, including customers and staff."
+      />
+
+      <Card className="bg-white">
+        <CardContent>
+          <UserDirectory />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

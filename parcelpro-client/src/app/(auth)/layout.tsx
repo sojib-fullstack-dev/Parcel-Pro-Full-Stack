@@ -1,11 +1,21 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
+import { dashboardPathForRole, normalizeRole } from "@/lib/auth/roles";
+import { getServerSession } from "@/lib/auth/server";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  const session = await getServerSession();
+  const role = normalizeRole(session?.user.role);
+
+  if (session?.user && role) {
+    redirect(dashboardPathForRole(role));
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <div

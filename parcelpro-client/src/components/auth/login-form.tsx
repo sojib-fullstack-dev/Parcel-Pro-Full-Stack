@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth/client";
+import { dashboardPathForRole } from "@/lib/auth/roles";
 
 export function LoginForm() {
   const router = useRouter();
@@ -90,7 +91,7 @@ export function LoginForm() {
       }
 
       toast.success("Logged in successfully.");
-      router.push("/");
+      router.replace(dashboardPathForRole(result.data?.user?.role));
       router.refresh();
     } catch {
       const message =

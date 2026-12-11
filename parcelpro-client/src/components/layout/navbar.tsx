@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { NAV_LINKS } from "@/data/homepage-data";
 import { authClient } from "@/lib/auth/client";
+import { dashboardPathForRole } from "@/lib/auth/roles";
 
 export function Navbar() {
   const { data: session } = authClient.useSession();
@@ -60,6 +61,15 @@ export function Navbar() {
               {item.label}
             </Link>
           ))}
+
+          {session?.user && (
+            <Link
+              href={dashboardPathForRole(session.user.role)}
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              Dashboard
+            </Link>
+          )}
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
@@ -75,7 +85,7 @@ export function Navbar() {
 
           {session?.user ? (
             <div className="flex items-center gap-2.5">
-              <div className="max-w-[160px] text-right leading-tight">
+              <div className="max-w-[160px] px-2 py-1 text-right leading-tight">
                 <p className="truncate text-sm font-semibold text-slate-900">
                   {session.user.name}
                 </p>
@@ -186,6 +196,17 @@ export function Navbar() {
                 <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-4">
                   {session?.user ? (
                     <>
+                      <SheetClose
+                        render={
+                          <Link
+                            href={dashboardPathForRole(session.user.role)}
+                            className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                          />
+                        }
+                      >
+                        Dashboard
+                      </SheetClose>
+
                       <div className="rounded-lg bg-slate-50 px-3 py-2">
                         <p className="truncate text-sm font-semibold text-slate-900">
                           {session.user.name}
