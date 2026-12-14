@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/dashboard/data-table";
+import { DataTable } from "@/components/dashboard/layout/data-table";
 
 export interface PaymentRecord {
   transactionId: string;

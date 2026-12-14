@@ -124,7 +124,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
       }
 
       toast.success("Signed out successfully.");
-      router.replace("/login");
+      router.replace("/");
       router.refresh();
     } catch {
       toast.error("Unable to sign out. Please check your connection.");

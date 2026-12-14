@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { DashboardShell } from "@/components/dashboard/layout/dashboard-shell";
 import { requireRole } from "@/lib/auth/server";
 
 export default async function OperatorDashboardLayout({

@@ -3,12 +3,12 @@
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Info, Loader2, Mail, User } from "lucide-react";
+import { AlertCircle, Info, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 import { AuthCard } from "@/components/auth/auth-card";
-import { GoogleAuthButton } from "@/components/auth/google-auth-button";
-import { PasswordInput } from "@/components/auth/password-input";
+import { GoogleAuthButton } from "@/components/auth/forms/google-auth-button";
+import { PasswordInput } from "@/components/auth/forms/password-input";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,14 +17,13 @@ import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth/client";
 import { dashboardPathForRole } from "@/lib/auth/roles";
 
-export function RegisterForm() {
+export function LoginForm() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,7 +31,7 @@ export function RegisterForm() {
   if (isPending) {
     return (
       <AuthCard
-        title="Create your account"
+        title="Welcome back"
         description="Checking your current session..."
       >
         <div className="flex items-center justify-center py-8 text-slate-500">
@@ -46,7 +45,7 @@ export function RegisterForm() {
     return (
       <AuthCard
         title="You are signed in"
-        description="Your ParcelPro account is already active."
+        description="Your ParcelPro session is currently active."
       >
         <SignedInNotice
           name={session.user.name}
@@ -62,49 +61,36 @@ export function RegisterForm() {
     setErrorMessage(null);
     setInfoMessage(null);
 
-    const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
-
-    if (trimmedName.length < 2) {
-      setErrorMessage("Please enter your full name (at least 2 characters).");
-      return;
-    }
-
     if (!trimmedEmail || !trimmedEmail.includes("@")) {
       setErrorMessage("Please enter a valid email address.");
       return;
     }
 
-    if (password.length < 8) {
-      setErrorMessage("Password must be at least 8 characters long.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+    if (!password) {
+      setErrorMessage("Please enter your password.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // Role is never sent from the client; the backend assigns CUSTOMER automatically.
-      const result = await authClient.signUp.email({
-        name: trimmedName,
+      const result = await authClient.signIn.email({
         email: trimmedEmail,
         password,
+        rememberMe,
       });
 
       if (result.error) {
         const message =
           result.error.message ||
-          "Could not create your account. Please try again.";
+          "Invalid email or password. Please try again.";
 
         setErrorMessage(message);
         toast.error(message);
         return;
       }
 
-      toast.success("Account created successfully. Welcome!");
+      toast.success("Logged in successfully.");
       router.replace(dashboardPathForRole(result.data?.user?.role));
       router.refresh();
     } catch {
@@ -120,16 +106,16 @@ export function RegisterForm() {
 
   return (
     <AuthCard
-      title="Create your account"
-      description="Register as a ParcelPro customer to book and track your shipments."
+      title="Welcome back"
+      description="Sign in to your ParcelPro account to manage and track parcels."
       footer={
         <p>
-          Already have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
-            href="/login"
+            href="/register"
             className="font-semibold text-teal-600 hover:text-teal-700 hover:underline"
           >
-            Login
+            Create an account
           </Link>
         </p>
       }
@@ -138,31 +124,7 @@ export function RegisterForm() {
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label
-              htmlFor="register-name"
-              className="text-sm font-semibold text-slate-800"
-            >
-              Full Name
-            </Label>
-            <div className="relative">
-              <User
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <Input
-                id="register-name"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Rahim Uddin"
-                className="h-11 border-slate-200 bg-slate-50/70 pl-10 text-slate-900 focus-visible:bg-white"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="register-email"
+              htmlFor="login-email"
               className="text-sm font-semibold text-slate-800"
             >
               Email Address
@@ -173,7 +135,7 @@ export function RegisterForm() {
                 aria-hidden="true"
               />
               <Input
-                id="register-email"
+                id="login-email"
                 type="email"
                 autoComplete="email"
                 value={email}
@@ -185,37 +147,48 @@ export function RegisterForm() {
           </div>
 
           <div className="space-y-2">
-            <Label
-              htmlFor="register-password"
-              className="text-sm font-semibold text-slate-800"
-            >
-              Password
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label
+                htmlFor="login-password"
+                className="text-sm font-semibold text-slate-800"
+              >
+                Password
+              </Label>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  setInfoMessage("Forgot password is Coming Soon.");
+                }}
+                className="text-xs font-medium text-teal-600 hover:text-teal-700 hover:underline"
+              >
+                Forgot password? (Coming Soon)
+              </button>
+            </div>
             <PasswordInput
-              id="register-password"
-              autoComplete="new-password"
+              id="login-password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
+              placeholder="Enter your password"
               className="h-11 border-slate-200 bg-slate-50/70 text-slate-900 focus-visible:bg-white"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label
-              htmlFor="register-confirm-password"
-              className="text-sm font-semibold text-slate-800"
-            >
-              Confirm Password
-            </Label>
-            <PasswordInput
-              id="register-confirm-password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter your password"
-              className="h-11 border-slate-200 bg-slate-50/70 text-slate-900 focus-visible:bg-white"
+          <div className="flex items-center gap-2">
+            <input
+              id="remember-me"
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="size-4 rounded border-slate-300 accent-teal-600"
             />
+            <Label
+              htmlFor="remember-me"
+              className="cursor-pointer text-sm font-normal text-slate-600"
+            >
+              Remember me
+            </Label>
           </div>
 
           {errorMessage && (
@@ -250,7 +223,7 @@ export function RegisterForm() {
             {isSubmitting && (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             )}
-            {isSubmitting ? "Creating account..." : "Create Account"}
+            {isSubmitting ? "Signing in..." : "Login"}
           </Button>
         </form>
 
@@ -263,7 +236,7 @@ export function RegisterForm() {
         </div>
 
         <GoogleAuthButton
-          label="Continue with Google"
+          label="Login with Google"
           onClick={() => {
             setErrorMessage(null);
             setInfoMessage("Google Authentication is Coming Soon.");

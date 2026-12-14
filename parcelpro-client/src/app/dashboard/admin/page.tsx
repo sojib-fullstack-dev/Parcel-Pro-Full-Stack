@@ -16,9 +16,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AdminOverview } from "@/components/dashboard/admin-overview";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { AdminOverview } from "@/components/dashboard/overview/admin-overview";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { requireRole } from "@/lib/auth/server";
 
 const ADMIN_SHORTCUTS = [

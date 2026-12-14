@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Building2, Pencil, Trash2 } from "lucide-react";
 
-import { BranchCreateForm } from "@/components/dashboard/branch-create-form";
-import { DataTable } from "@/components/dashboard/data-table";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { BranchCreateForm } from "@/components/dashboard/branches/branch-create-form";
+import { DataTable } from "@/components/dashboard/layout/data-table";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,

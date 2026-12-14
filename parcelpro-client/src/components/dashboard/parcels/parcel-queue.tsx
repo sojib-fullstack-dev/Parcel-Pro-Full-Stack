@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeader } from "@/components/dashboard/page-header";
-import { ParcelTable } from "@/components/dashboard/parcel-table";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { ParcelTable } from "@/components/dashboard/parcels/parcel-table";
 
 interface ParcelQueuePageProps {
   title: string;

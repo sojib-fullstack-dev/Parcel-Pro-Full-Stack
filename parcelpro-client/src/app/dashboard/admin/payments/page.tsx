@@ -1,9 +1,9 @@
 import { CreditCard } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeader } from "@/components/dashboard/page-header";
-import { PaymentTable } from "@/components/dashboard/payment-table";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { PaymentTable } from "@/components/dashboard/payments/payment-table";
 
 export default function AdminPaymentsPage() {
   return (

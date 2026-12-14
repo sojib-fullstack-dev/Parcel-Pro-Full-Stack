@@ -18,6 +18,7 @@ import {
 import { NAV_LINKS } from "@/data/homepage-data";
 import { authClient } from "@/lib/auth/client";
 import { dashboardPathForRole } from "@/lib/auth/roles";
+import { redirect } from "next/navigation";
 
 export function Navbar() {
   const { data: session } = authClient.useSession();
@@ -36,6 +37,7 @@ export function Navbar() {
       }
 
       toast.success("Signed out successfully.");
+
     } catch {
       toast.error("Unable to sign out. Please check your connection.");
     } finally {

@@ -1,5 +1,5 @@
-import { PageHeader } from "@/components/dashboard/page-header";
-import { ProfileSettings } from "@/components/dashboard/profile-settings";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { ProfileSettings } from "@/components/dashboard/profile/profile-settings";
 import { requireRole } from "@/lib/auth/server";
 
 export default async function CustomerProfilePage() {

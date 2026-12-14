@@ -5,8 +5,8 @@ import { Loader2, RefreshCw, Search, UserRound } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/dashboard/data-table";
-import { EmptyState } from "@/components/dashboard/empty-state";
+import { DataTable } from "@/components/dashboard/layout/data-table";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "cn";

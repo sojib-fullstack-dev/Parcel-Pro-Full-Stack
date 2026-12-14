@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { BranchDeleteCard } from "@/components/dashboard/branch-delete-card";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { BranchDeleteCard } from "@/components/dashboard/branches/branch-delete-card";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { Button } from "@/components/ui/button";
 
 const API_URL =

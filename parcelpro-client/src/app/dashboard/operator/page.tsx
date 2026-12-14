@@ -16,9 +16,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageHeader } from "@/components/dashboard/page-header";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { EmptyState } from "@/components/dashboard/layout/empty-state";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { StatCard } from "@/components/dashboard/layout/stat-card";
 import { requireRole } from "@/lib/auth/server";
 
 const QUEUE_LINKS = [

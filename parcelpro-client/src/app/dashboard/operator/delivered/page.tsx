@@ -1,6 +1,6 @@
 import { PackageCheck } from "lucide-react";
 
-import { ParcelQueuePage } from "@/components/dashboard/parcel-queue";
+import { ParcelQueuePage } from "@/components/dashboard/parcels/parcel-queue";
 
 export default function DeliveredParcelsPage() {
   return (

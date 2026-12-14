@@ -9,8 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FeeEstimator } from "@/components/dashboard/fee-estimator";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { FeeEstimator } from "@/components/dashboard/booking/fee-estimator";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 
 const BOOKING_STEPS = [
   {

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { PasswordInput } from "@/components/auth/password-input";
+import { PasswordInput } from "@/components/auth/forms/password-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +41,7 @@ const EMPTY_FORM = {
 };
 
 export function OperatorManager() {
+  
   const [operators, setOperators] = useState<OperatorUser[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [isLoading, setIsLoading] = useState(true);

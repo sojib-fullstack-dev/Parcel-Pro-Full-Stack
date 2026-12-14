@@ -10,14 +10,13 @@ interface BrandLogoProps {
 
 export function BrandLogo({
   variant = "light",
-  href = "#home",
   className,
 }: BrandLogoProps) {
   const isDarkSurface = variant === "dark";
 
   return (
     <Link
-      href={href}
+     href={'/'}
       className={cn(
         "inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
         className

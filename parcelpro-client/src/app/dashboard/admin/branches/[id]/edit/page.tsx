@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { BranchEditForm } from "@/components/dashboard/branch-edit-form";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { BranchEditForm } from "@/components/dashboard/branches/branch-edit-form";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { Button } from "@/components/ui/button";
 
 const API_URL =

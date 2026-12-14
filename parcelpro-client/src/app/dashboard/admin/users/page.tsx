@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { PageHeader } from "@/components/dashboard/page-header";
-import { UserDirectory } from "@/components/dashboard/user-directory";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { UserDirectory } from "@/components/dashboard/users/user-directory";
 
 export default function AdminUsersPage() {
   return (

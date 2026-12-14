@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatCard } from "@/components/dashboard/layout/stat-card";
 import { authClient } from "@/lib/auth/client";
 
 const API_URL =

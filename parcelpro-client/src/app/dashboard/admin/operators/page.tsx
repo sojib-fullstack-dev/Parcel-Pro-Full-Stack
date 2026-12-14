@@ -1,5 +1,5 @@
-import { PageHeader } from "@/components/dashboard/page-header";
-import { OperatorManager } from "@/components/dashboard/operator-manager";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { OperatorManager } from "@/components/dashboard/operators/operator-manager";
 
 export default function AdminOperatorsPage() {
   return (
