@@ -17,6 +17,7 @@ export interface SessionUser {
   email: string;
   role?: string | null;
   branchId?: string | null;
+  phone?: string | null;
   image?: string | null;
 }
 

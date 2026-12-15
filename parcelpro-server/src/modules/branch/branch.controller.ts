@@ -17,6 +17,22 @@ const getAllBranches = async (
   }
 };
 
+const getActiveBranches = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const result = await BranchService.getActiveBranches();
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createBranch = async (
   req: Request,
   res: Response,
@@ -87,6 +103,7 @@ const deleteBranch = async (
 
 export const BranchController = {
   getAllBranches,
+  getActiveBranches,
   createBranch,
   getBranchById,
   updateBranch,

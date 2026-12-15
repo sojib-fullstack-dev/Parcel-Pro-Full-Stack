@@ -4,6 +4,7 @@ const router = express.Router();
 
 router.get("/", BranchController.getAllBranches);
 router.post("/", BranchController.createBranch);
+router.get("/active", BranchController.getActiveBranches);
 router.get("/:id", BranchController.getBranchById);
 router.put("/:id", BranchController.updateBranch);
 router.delete("/:id", BranchController.deleteBranch);

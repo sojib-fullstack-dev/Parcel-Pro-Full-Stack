@@ -1,8 +1,8 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Save, ShieldCheck } from "lucide-react";
+import { Loader2, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth/client";
 import { formatRole } from "@/lib/auth/roles";
 
@@ -24,33 +25,100 @@ interface ProfileSettingsProps {
     name: string;
     email: string;
     role?: string | null;
+    phone?: string | null;
+    image?: string | null;
   };
+}
+
+const MAX_IMAGE_BYTES = 300 * 1024;
+const PHONE_PATTERN = /^\+?[0-9\s-]{6,20}$/;
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
 export function ProfileSettings({ user }: ProfileSettingsProps) {
   const router = useRouter();
   const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(user.phone ?? "");
+  const [image, setImage] = useState(user.image ?? "");
   const [isSaving, setIsSaving] = useState(false);
+
+  const initials = getInitials(name);
+
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Please choose an image smaller than 300 KB.");
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImage(reader.result);
+      }
+    };
+
+    reader.onerror = () => {
+      toast.error("Could not read that image. Please try another one.");
+    };
+
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
 
     if (trimmedName.length < 2) {
       toast.error("Enter your full name.");
       return;
     }
 
-    if (trimmedName === user.name) {
-      toast.info("Your name is already up to date.");
+    if (trimmedPhone && !PHONE_PATTERN.test(trimmedPhone)) {
+      toast.error("Enter a valid phone number.");
+      return;
+    }
+
+    if (
+      trimmedName === user.name &&
+      trimmedPhone === (user.phone ?? "") &&
+      image === (user.image ?? "")
+    ) {
+      toast.info("Your profile is already up to date.");
       return;
     }
 
     setIsSaving(true);
 
     try {
-      const result = await authClient.updateUser({ name: trimmedName });
+      const result = await authClient.updateUser({
+        name: trimmedName,
+        phone: trimmedPhone,
+        image: image || null,
+      });
 
       if (result.error) {
         toast.error(
@@ -74,12 +142,57 @@ export function ProfileSettings({ user }: ProfileSettingsProps) {
         <CardHeader>
           <CardTitle className="text-lg">Personal details</CardTitle>
           <CardDescription>
-            Update the name shown on your ParcelPro account.
+            Update your name, phone number and profile picture.
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {image ? (
+                <span
+                  role="img"
+                  aria-label="Profile picture preview"
+                  className="size-16 shrink-0 rounded-full bg-cover bg-center ring-2 ring-teal-100"
+                  style={{ backgroundImage: `url("${image}")` }}
+                />
+              ) : (
+                <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-teal-600 text-lg font-semibold text-white ring-2 ring-teal-100">
+                  {initials || "U"}
+                </span>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="profile-image">Profile picture</Label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id="profile-image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="h-9 max-w-[250px] border-slate-200 bg-white text-sm text-slate-700"
+                  />
+                  {image && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setImage("")}
+                      className="gap-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  JPG, PNG or WebP, up to 300 KB.
+                </p>
+              </div>
+            </div>
+
+            <Separator />
+
             <div className="space-y-2">
               <Label htmlFor="profile-name">Full name</Label>
               <Input
@@ -87,6 +200,19 @@ export function ProfileSettings({ user }: ProfileSettingsProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 autoComplete="name"
+                className="h-10 border-slate-200 bg-white text-slate-900"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-phone">Phone number</Label>
+              <Input
+                id="profile-phone"
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+8801712345678"
+                autoComplete="tel"
                 className="h-10 border-slate-200 bg-white text-slate-900"
               />
             </div>

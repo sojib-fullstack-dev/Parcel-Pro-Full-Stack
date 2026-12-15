@@ -14,7 +14,13 @@ export default async function CustomerProfilePage() {
       />
 
       <ProfileSettings
-        user={{ name: user.name, email: user.email, role: user.role }}
+        user={{
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          phone: user.phone,
+          image: user.image,
+        }}
       />
     </div>
   );

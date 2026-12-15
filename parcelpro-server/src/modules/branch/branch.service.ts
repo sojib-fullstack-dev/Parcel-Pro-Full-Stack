@@ -21,6 +21,13 @@ const getAllBranches = async () => {
   return branches;
 };
 
+const getActiveBranches = async () => {
+  // Branches created before `isActive` existed have no field.
+  // They are treated as active so existing data keeps working.
+  const branches = await Branch.find({ isActive: { $ne: false } });
+  return branches;
+};
+
 const createBranch = async (payload: IBranch) => {
   const existingBranch = await Branch.findOne({ branchCode: payload.branchCode });
 
@@ -96,6 +103,7 @@ const deleteBranch = async (id: string) => {
 
 export const BranchService = {
   getAllBranches,
+  getActiveBranches,
   createBranch,
   getBranchById,
   updateBranch,

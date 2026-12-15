@@ -14,6 +14,7 @@ interface DataTableProps<T> {
   rows: T[];
   getRowKey: (row: T) => string;
   empty: ReactNode;
+  tableClassName?: string;
 }
 
 export function DataTable<T>({
@@ -21,6 +22,7 @@ export function DataTable<T>({
   rows,
   getRowKey,
   empty,
+  tableClassName,
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return <>{empty}</>;
@@ -28,7 +30,12 @@ export function DataTable<T>({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[620px] border-collapse text-sm">
+      <table
+        className={cn(
+          "w-full min-w-[620px] border-collapse text-sm",
+          tableClassName
+        )}
+      >
         <thead>
           <tr className="border-b border-slate-200 text-left">
             {columns.map((column, index) => (

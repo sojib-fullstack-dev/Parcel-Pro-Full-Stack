@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 
+import {
+  ParcelBookingForm,
+  type BranchOption,
+} from "@/components/dashboard/booking/parcel-booking-form";
+import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,47 +14,76 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FeeEstimator } from "@/components/dashboard/booking/fee-estimator";
-import { PageHeader } from "@/components/dashboard/layout/page-header";
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const BOOKING_STEPS = [
   {
     step: "1",
-    title: "Estimate the fee",
+    title: "Enter parcel details",
     description:
-      "Choose the origin, destination and parcel weight to see the rate.",
+      "Choose the route, add sender and receiver information, and enter the parcel weight.",
   },
   {
     step: "2",
-    title: "Visit a branch",
+    title: "Confirm and get a tracking ID",
     description:
-      "Hand your parcel to branch staff, who will weigh it and confirm the charge.",
+      "The delivery charge is calculated automatically. A unique tracking ID is created when you book.",
   },
   {
     step: "3",
-    title: "Track from your dashboard",
+    title: "Drop at the origin branch",
     description:
-      "Once recorded, the tracking ID and status updates appear in My Parcels.",
+      "Hand the parcel to branch staff and keep the tracking ID to follow its journey.",
   },
 ];
 
-export default function CustomerBookParcelPage() {
+interface BranchResult {
+  branches: BranchOption[];
+  failed: boolean;
+}
+
+async function getActiveBranches(): Promise<BranchResult> {
+  try {
+    const response = await fetch(`${API_URL}/api/v1/branches/active`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return { branches: [], failed: true };
+    }
+
+    const body = (await response.json()) as { data?: BranchOption[] };
+
+    return {
+      branches: Array.isArray(body.data) ? body.data : [],
+      failed: false,
+    };
+  } catch {
+    return { branches: [], failed: true };
+  }
+}
+
+export default async function CustomerBookParcelPage() {
+  const { branches, failed } = await getActiveBranches();
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Customer"
         title="Book a parcel"
-        description="Estimate your delivery charge before dropping the parcel at a ParcelPro branch."
+        description="Book a delivery and get your tracking ID instantly."
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <FeeEstimator />
+        <ParcelBookingForm branches={branches} loadFailed={failed} />
 
         <Card className="bg-white">
           <CardHeader>
             <CardTitle className="text-lg">How booking works</CardTitle>
             <CardDescription>
-              Three steps from estimate to tracking.
+              Three steps from booking to tracking.
             </CardDescription>
           </CardHeader>
 

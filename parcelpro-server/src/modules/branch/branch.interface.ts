@@ -6,6 +6,7 @@ export interface IBranch {
   district: string;
   area: string;
   phone: string;
+  isActive?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
