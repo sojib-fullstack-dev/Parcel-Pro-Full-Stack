@@ -3,6 +3,14 @@ const API_URL =
 
 export type ParcelPaymentType = "PREPAID" | "COD";
 
+export type ParcelPaymentStatus =
+  | "UNPAID"
+  | "PENDING"
+  | "PAID"
+  | "REFUND_PENDING"
+  | "REFUNDED"
+  | "FAILED";
+
 export type ParcelStatus =
   | "PENDING_PAYMENT"
   | "BOOKED"
@@ -45,6 +53,7 @@ export interface CustomerParcel {
   chargeableWeightKg: number;
   description: string;
   paymentType: ParcelPaymentType;
+  paymentStatus: ParcelPaymentStatus;
   status: ParcelStatus;
   deliveryCharge: number;
   totalPayable: number;
@@ -106,6 +115,49 @@ export async function fetchMyParcels(): Promise<CustomerParcel[]> {
   return Array.isArray(body?.data) ? body.data : [];
 }
 
+export interface PaymentInitiation {
+  paymentId: string;
+  parcelId: string;
+  trackingId: string;
+  amount: number;
+  currency: string;
+  status: string;
+  gatewayUrl: string;
+  expiresAt?: string;
+}
+
+export async function initiateParcelPayment(
+  parcelId: string
+): Promise<PaymentInitiation> {
+  const token = await getBearerToken();
+
+  const response = await fetch(
+    `${API_URL}/api/v1/parcels/${parcelId}/payments`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const body = (await response.json().catch(() => null)) as
+    | (ApiErrorBody & { data?: PaymentInitiation })
+    | null;
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(body, "Could not start the payment. Please try again.")
+    );
+  }
+
+  if (!body?.data?.gatewayUrl) {
+    throw new Error("The payment gateway did not return a payment page.");
+  }
+
+  return body.data;
+}
+
 export async function fetchParcelById(
   parcelId: string
 ): Promise<CustomerParcel> {
@@ -154,8 +206,7 @@ export async function cancelParcel(parcelId: string): Promise<void> {
   }
 }
 
-export const PARCEL_STATUS_LABELS: Record<ParcelStatus, string> = {
-  PENDING_PAYMENT: "Pending payment",
+export const PARCEL_STATUS_LABELS: Record<ParcelStatus, string> = {  PENDING_PAYMENT: "Pending payment",
   BOOKED: "Booked",
   RECEIVED_AT_ORIGIN: "Received at origin",
   IN_TRANSIT: "In transit",
@@ -164,6 +215,18 @@ export const PARCEL_STATUS_LABELS: Record<ParcelStatus, string> = {
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
   RETURNED: "Returned",
+};
+
+export const PARCEL_PAYMENT_STATUS_LABELS: Record<
+  ParcelPaymentStatus,
+  string
+> = {
+  UNPAID: "Unpaid",
+  PENDING: "Payment pending",
+  PAID: "Paid",
+  REFUND_PENDING: "Refund pending",
+  REFUNDED: "Refunded",
+  FAILED: "Payment failed",
 };
 
 export const IN_TRANSIT_STATUSES: ParcelStatus[] = [
@@ -228,6 +291,12 @@ export function getParcelPaymentLabel(
   paymentType: ParcelPaymentType
 ): string {
   return paymentType === "PREPAID" ? "Prepaid" : "Cash on Delivery";
+}
+
+export function getParcelPaymentStatusLabel(
+  status: ParcelPaymentStatus
+): string {
+  return PARCEL_PAYMENT_STATUS_LABELS[status] ?? status;
 }
 
 export function getParcelStatusBadgeClass(status: ParcelStatus): string {

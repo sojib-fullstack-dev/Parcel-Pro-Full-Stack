@@ -320,6 +320,14 @@ export function ParcelBookingForm({
             </div>
           </dl>
 
+          {booking.paymentType === "PREPAID" ? (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              This parcel is waiting for online payment. Open My parcels and
+              press <span className="font-semibold">Pay</span> to complete it
+              with SSLCommerz.
+            </p>
+          ) : null}
+
           <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
             Hand over the parcel at the origin branch. Branch staff will check
             it against this booking.

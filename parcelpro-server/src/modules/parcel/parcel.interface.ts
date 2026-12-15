@@ -2,6 +2,14 @@ import type { Types } from "mongoose";
 
 export type ParcelPaymentType = "PREPAID" | "COD";
 
+export type ParcelPaymentStatus =
+  | "UNPAID"
+  | "PENDING"
+  | "PAID"
+  | "REFUND_PENDING"
+  | "REFUNDED"
+  | "FAILED";
+
 export type ParcelStatus =
   | "PENDING_PAYMENT"
   | "BOOKED"
@@ -34,6 +42,7 @@ export interface IParcel {
   chargeableWeightKg: number;
   description: string;
   paymentType: ParcelPaymentType;
+  paymentStatus: ParcelPaymentStatus;
   status: ParcelStatus;
   deliveryCharge: number;
   totalPayable: number;

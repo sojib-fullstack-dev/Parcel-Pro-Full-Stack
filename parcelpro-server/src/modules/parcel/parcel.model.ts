@@ -95,6 +95,18 @@ const parcelSchema = new Schema<IParcel>(
       enum: ["PREPAID", "COD"],
       required: true,
     },
+    paymentStatus: {
+      type: String,
+      enum: [
+        "UNPAID",
+        "PENDING",
+        "PAID",
+        "REFUND_PENDING",
+        "REFUNDED",
+        "FAILED",
+      ],
+      default: "UNPAID",
+    },
     status: {
       type: String,
       enum: [

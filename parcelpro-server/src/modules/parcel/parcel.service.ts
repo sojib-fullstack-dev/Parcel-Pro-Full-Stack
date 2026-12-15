@@ -5,6 +5,7 @@ import { Branch } from "../branch/branch.model.js";
 import {
   IContactInfo,
   IParcel,
+  ParcelPaymentStatus,
   ParcelPaymentType,
   ParcelStatus,
 } from "./parcel.interface.js";
@@ -52,6 +53,7 @@ export interface ParcelDto {
   chargeableWeightKg: number;
   description: string;
   paymentType: ParcelPaymentType;
+  paymentStatus: ParcelPaymentStatus;
   status: ParcelStatus;
   deliveryCharge: number;
   totalPayable: number;
@@ -187,6 +189,11 @@ const createParcel = async (
     chargeableWeightKg,
     description,
     paymentType: payload.paymentType,
+    paymentStatus: "UNPAID" as const,
+    status:
+      payload.paymentType === "PREPAID"
+        ? ("PENDING_PAYMENT" as const)
+        : ("BOOKED" as const),
     deliveryCharge,
     totalPayable: deliveryCharge,
   };
@@ -257,6 +264,7 @@ const toParcelDtos = async (parcels: ParcelRecord[]): Promise<ParcelDto[]> => {
     chargeableWeightKg: parcel.chargeableWeightKg,
     description: parcel.description,
     paymentType: parcel.paymentType,
+    paymentStatus: parcel.paymentStatus ?? "UNPAID",
     status: parcel.status ?? "BOOKED",
     deliveryCharge: parcel.deliveryCharge,
     totalPayable: parcel.totalPayable,

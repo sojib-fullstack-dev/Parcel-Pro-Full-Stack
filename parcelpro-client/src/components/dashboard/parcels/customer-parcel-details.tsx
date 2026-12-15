@@ -27,6 +27,7 @@ import {
   formatParcelDate,
   formatTaka,
   getParcelPaymentLabel,
+  getParcelPaymentStatusLabel,
   getParcelStatusBadgeClass,
   getParcelStatusLabel,
 } from "@/lib/parcels";
@@ -248,6 +249,9 @@ export function CustomerParcelDetails({
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900">
                 {getParcelPaymentLabel(parcel.paymentType)}
+              </p>
+              <p className="text-xs text-slate-500">
+                {getParcelPaymentStatusLabel(parcel.paymentStatus)}
               </p>
             </div>
 

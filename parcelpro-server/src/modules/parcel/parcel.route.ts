@@ -1,6 +1,7 @@
 import express from "express";
 import { requireAuth, requireRole } from "../auth/auth.middleware.js";
 import { ParcelController } from "./parcel.controller.js";
+import { PaymentController } from "../payment/payment.controller.js";
 
 const router = express.Router();
 
@@ -16,6 +17,13 @@ router.get(
   requireAuth,
   requireRole("CUSTOMER"),
   ParcelController.getParcelById
+);
+
+router.post(
+  "/:id/payments",
+  requireAuth,
+  requireRole("CUSTOMER"),
+  PaymentController.initiatePayment
 );
 
 router.post(

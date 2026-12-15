@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { BranchRouter } from '../modules/branch/branch.route.js';
 import { ParcelRouter } from '../modules/parcel/parcel.route.js';
+import { PaymentRouter } from '../modules/payment/payment.route.js';
 import MeRouter from '../modules/auth/me.route.js';
 
 const router = Router();
@@ -13,6 +14,10 @@ const moduleRoutes = [
   {
     path: '/parcels',
     route: ParcelRouter,
+  },
+  {
+    path: '/payments',
+    route: PaymentRouter,
   },
   {
     path: '/me',

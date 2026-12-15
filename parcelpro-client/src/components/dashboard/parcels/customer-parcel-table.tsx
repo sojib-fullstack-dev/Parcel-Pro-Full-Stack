@@ -42,6 +42,7 @@ import {
   getParcelPaymentLabel,
   getParcelStatusBadgeClass,
   getParcelStatusLabel,
+  initiateParcelPayment,
   isCancellable,
   matchesStatusFilter,
   PARCEL_STATUS_FILTERS,
@@ -59,6 +60,7 @@ export function CustomerParcelTable() {
   const [selected, setSelected] = useState<CustomerParcel | null>(null);
   const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [payingParcelId, setPayingParcelId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -136,7 +138,7 @@ export function CustomerParcelTable() {
     setSheetMode("cancel");
   };
 
-  const handlePay = (parcel: CustomerParcel) => {
+  const handlePay = async (parcel: CustomerParcel) => {
     if (parcel.status === "CANCELLED" || parcel.status === "RETURNED") {
       toast.info("This parcel is no longer active, so no payment is due.");
       return;
@@ -156,11 +158,28 @@ export function CustomerParcelTable() {
       return;
     }
 
-    toast.info(
-      `Online payment is coming soon. For now, please pay ${formatTaka(
-        parcel.totalPayable
-      )} at the branch.`
-    );
+    if (
+      parcel.paymentStatus === "PAID" ||
+      parcel.paymentStatus === "REFUND_PENDING" ||
+      parcel.paymentStatus === "REFUNDED"
+    ) {
+      toast.info("This parcel is already paid.");
+      return;
+    }
+
+    setPayingParcelId(parcel._id);
+
+    try {
+      const payment = await initiateParcelPayment(parcel._id);
+      window.location.assign(payment.gatewayUrl);
+    } catch (paymentError) {
+      toast.error(
+        paymentError instanceof Error
+          ? paymentError.message
+          : "Could not start the payment. Please try again."
+      );
+      setPayingParcelId(null);
+    }
   };
 
   const closeSheet = () => {
@@ -290,7 +309,7 @@ export function CustomerParcelTable() {
       <DataTable
         rows={filteredParcels}
         getRowKey={(parcel) => parcel._id}
-        tableClassName="min-w-[1040px]"
+        tableClassName="min-w-[1120px]"
         empty={
           <EmptyState
             icon={Search}
@@ -410,11 +429,19 @@ export function CustomerParcelTable() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => handlePay(parcel)}
+                  onClick={() => void handlePay(parcel)}
+                  disabled={payingParcelId === parcel._id}
                   className="gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800"
                 >
-                  <CreditCard className="size-3.5" aria-hidden="true" />
-                  Pay
+                  {payingParcelId === parcel._id ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CreditCard className="size-3.5" aria-hidden="true" />
+                  )}
+                  {payingParcelId === parcel._id ? "Redirecting..." : "Pay"}
                 </Button>
 
                 <Button
