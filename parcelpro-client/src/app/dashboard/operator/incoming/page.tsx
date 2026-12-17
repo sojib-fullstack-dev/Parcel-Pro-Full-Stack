@@ -1,14 +1,15 @@
 import { Inbox } from "lucide-react";
 
-import { ParcelQueuePage } from "@/components/dashboard/parcels/parcel-queue";
+import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function IncomingParcelsPage() {
   return (
-    <ParcelQueuePage
+    <OperatorParcelQueue
       title="Incoming parcels"
-      description="Parcels received at your branch and waiting to be processed."
+      description="Booked parcels waiting to be received at your origin branch, plus parcels arriving from other branches."
+      direction="incoming"
       emptyTitle="No incoming parcels"
-      emptyDescription="Newly received parcels will be listed here for intake."
+      emptyDescription="Newly booked parcels at your origin branch and inbound parcels will appear here."
       icon={Inbox}
     />
   );

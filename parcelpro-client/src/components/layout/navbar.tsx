@@ -18,7 +18,6 @@ import {
 import { NAV_LINKS } from "@/data/homepage-data";
 import { authClient } from "@/lib/auth/client";
 import { dashboardPathForRole } from "@/lib/auth/roles";
-import { redirect } from "next/navigation";
 
 export function Navbar() {
   const { data: session } = authClient.useSession();

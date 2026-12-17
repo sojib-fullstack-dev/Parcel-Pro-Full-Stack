@@ -62,6 +62,63 @@ const gatewayResult =
     }
   };
 
+const getMyPayments = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+      return;
+    }
+
+    const result = await PaymentService.listMyPayments(req.user.id);
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getMyPaymentById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+      return;
+    }
+
+    const paymentId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+
+    const result = await PaymentService.getMyPaymentById(
+      paymentId ?? "",
+      req.user.id
+    );
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const ipn = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tranId = readText(req.body?.tran_id);
@@ -88,6 +145,8 @@ const ipn = async (req: Request, res: Response, next: NextFunction) => {
 
 export const PaymentController = {
   initiatePayment,
+  getMyPayments,
+  getMyPaymentById,
   success: gatewayResult("success"),
   fail: gatewayResult("failed"),
   cancel: gatewayResult("cancelled"),

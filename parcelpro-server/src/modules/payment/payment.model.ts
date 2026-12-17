@@ -15,6 +15,11 @@ const paymentSchema = new Schema<IPayment>(
       required: true,
       index: true,
     },
+    originalPaymentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Payment",
+      default: undefined,
+    },
     type: {
       type: String,
       enum: ["PREPAID", "COD", "REFUND"],
@@ -72,6 +77,33 @@ const paymentSchema = new Schema<IPayment>(
     failureReason: {
       type: String,
     },
+    tenderedAmount: {
+      type: Number,
+      min: 0,
+    },
+    changeAmount: {
+      type: Number,
+      min: 0,
+    },
+    collectedBy: {
+      type: Schema.Types.ObjectId,
+      default: undefined,
+    },
+    refundAmount: {
+      type: Number,
+      min: 0,
+    },
+    refundReason: {
+      type: String,
+      maxlength: 500,
+    },
+    refundedBy: {
+      type: Schema.Types.ObjectId,
+      default: undefined,
+    },
+    refundedAt: {
+      type: Date,
+    },
     initiatedAt: {
       type: Date,
       required: true,
@@ -116,5 +148,6 @@ paymentSchema.index(
 
 paymentSchema.index({ customerId: 1, createdAt: -1 });
 paymentSchema.index({ parcelId: 1, createdAt: -1 });
+paymentSchema.index({ originalPaymentId: 1 });
 
 export const Payment = mongoose.model<IPayment>("Payment", paymentSchema);

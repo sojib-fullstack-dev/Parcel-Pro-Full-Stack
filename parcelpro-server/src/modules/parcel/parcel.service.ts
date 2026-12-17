@@ -2,6 +2,9 @@ import { randomInt } from "node:crypto";
 import { Types } from "mongoose";
 
 import { Branch } from "../branch/branch.model.js";
+import { Payment } from "../payment/payment.model.js";
+import { TrackingService } from "../tracking/tracking.service.js";
+import type { TrackingEventDto } from "../tracking/tracking.interface.js";
 import {
   IContactInfo,
   IParcel,
@@ -59,6 +62,7 @@ export interface ParcelDto {
   totalPayable: number;
   createdAt?: Date;
   updatedAt?: Date;
+  timeline?: TrackingEventDto[];
 }
 
 export interface CancelParcelResult {
@@ -115,9 +119,15 @@ const generateTrackingId = (): string => {
   return trackingId;
 };
 
+const formatBranchLocation = (branch: {
+  district: string;
+  name: string;
+}): string => `${branch.district} — ${branch.name}`;
+
 const createParcel = async (
   payload: CreateParcelInput,
-  customerId: string
+  customerId: string,
+  actorName = "Customer"
 ): Promise<IParcel> => {
   const originBranchId = requireText(payload.originBranchId, "Origin branch");
   const destinationBranchId = requireText(
@@ -196,16 +206,26 @@ const createParcel = async (
         : ("BOOKED" as const),
     deliveryCharge,
     totalPayable: deliveryCharge,
+    codCollectedAmount: 0,
+    deliveryAttempts: 0,
+    lastDeliveryAttemptAt: null,
+    delivery: null,
+    currentBranchId: null,
+    inTransitToBranchId: null,
+    lastStatusAt: new Date(),
   };
 
   // The tracking ID is random. In the unlikely event of a duplicate,
   // try a few times again before returning an error.
+  let parcel: IParcel | null = null;
+
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      return await Parcel.create({
+      parcel = await Parcel.create({
         ...parcelData,
         trackingId: generateTrackingId(),
       });
+      break;
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) {
         throw error;
@@ -213,10 +233,37 @@ const createParcel = async (
     }
   }
 
-  throw httpError(
-    500,
-    "Could not generate a unique tracking ID. Please try again."
-  );
+  if (!parcel) {
+    throw httpError(
+      500,
+      "Could not generate a unique tracking ID. Please try again."
+    );
+  }
+
+  try {
+    await TrackingService.appendEvent({
+      parcelId: parcel._id as Types.ObjectId,
+      status: parcelData.status,
+      previousStatus: null,
+      location: formatBranchLocation(originBranch),
+      branchId: originBranch._id,
+      actorId: customerId,
+      actorRole: "CUSTOMER",
+      actorName,
+      source: "CUSTOMER",
+      publicNote:
+        parcelData.paymentType === "PREPAID"
+          ? "Booking created. Awaiting payment."
+          : "Booking confirmed",
+      occurredAt: parcel.createdAt ?? new Date(),
+    });
+  } catch (error) {
+    // Tracking history is important but should not leave a created parcel
+    // without a response. Public tracking has a safe fallback event.
+    console.error("Could not append initial tracking event:", error);
+  }
+
+  return parcel;
 };
 
 type ParcelRecord = IParcel & { _id: Types.ObjectId };
@@ -302,12 +349,21 @@ const getParcelById = async (
     throw httpError(404, "Parcel not found.");
   }
 
+  dto.timeline = await TrackingService.getParcelTimeline({
+    _id: parcel._id as Types.ObjectId,
+    status: (parcel.status ?? "BOOKED") as ParcelStatus,
+    originDistrict: parcel.originDistrict,
+    createdAt: parcel.createdAt,
+    updatedAt: parcel.updatedAt,
+  });
+
   return dto;
 };
 
 const cancelParcel = async (
   parcelId: string,
-  customerId: string
+  customerId: string,
+  actorName = "Customer"
 ): Promise<CancelParcelResult> => {
   if (!Types.ObjectId.isValid(parcelId)) {
     throw httpError(400, "Invalid parcel id.");
@@ -321,14 +377,58 @@ const cancelParcel = async (
     throw httpError(404, "Parcel not found.");
   }
 
-  const currentStatus = parcel.status ?? "BOOKED";
+  const currentStatus = (parcel.status ?? "BOOKED") as ParcelStatus;
 
   if (!CUSTOMER_CANCELLABLE_STATUSES.includes(currentStatus)) {
     throw httpError(400, "This parcel can no longer be cancelled.");
   }
 
   parcel.status = "CANCELLED";
+  parcel.lastStatusAt = new Date();
+
+  if (parcel.paymentType === "PREPAID") {
+    const paymentStatus = parcel.paymentStatus ?? "UNPAID";
+
+    if (paymentStatus === "PAID") {
+      parcel.paymentStatus = "REFUND_PENDING";
+    } else if (paymentStatus === "PENDING") {
+      parcel.paymentStatus = "UNPAID";
+      await Payment.updateMany(
+        {
+          parcelId: parcel._id,
+          type: "PREPAID",
+          status: { $in: ["INITIATED", "PENDING"] },
+        },
+        {
+          $set: {
+            status: "CANCELLED",
+            failureReason: "Parcel cancelled by customer.",
+            failedAt: new Date(),
+          },
+        }
+      );
+    }
+  }
+
   await parcel.save();
+
+  try {
+    const originBranch = await Branch.findById(parcel.originBranchId).lean();
+    await TrackingService.appendEvent({
+      parcelId: parcel._id as Types.ObjectId,
+      status: "CANCELLED",
+      previousStatus: currentStatus,
+      location: originBranch ? formatBranchLocation(originBranch) : "System",
+      branchId: parcel.originBranchId,
+      actorId: customerId,
+      actorRole: "CUSTOMER",
+      actorName,
+      source: "CUSTOMER",
+      publicNote: "Parcel cancelled",
+    });
+  } catch (error) {
+    console.error("Could not append cancellation tracking event:", error);
+  }
 
   return {
     _id: String(parcel._id),

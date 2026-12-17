@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -19,28 +20,23 @@ import { Input } from "@/components/ui/input";
 import { HERO_TRUST_POINTS } from "@/data/homepage-data";
 
 export function HeroSection() {
+  const router = useRouter();
   const [trackingCode, setTrackingCode] = useState("");
-  const [feedback, setFeedback] = useState<{
-    type: "error" | "info";
-    message: string;
-  } | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const handleTrackSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleaned = trackingCode.trim().toUpperCase();
 
     if (!cleaned) {
-      setFeedback({
-        type: "error",
-        message: "Please enter a ParcelPro tracking ID (e.g., PP7K2M9QX4T1).",
-      });
+      setFeedback(
+        "Please enter a ParcelPro tracking ID (e.g., PP7K2M9QX4T1)."
+      );
       return;
     }
 
-    setFeedback({
-      type: "info",
-      message: `Live tracking lookup for "${cleaned}" will be available once the tracking backend API is connected.`,
-    });
+    setFeedback(null);
+    router.push(`/track/${encodeURIComponent(cleaned)}`);
   };
 
   return (
@@ -130,17 +126,13 @@ export function HeroSection() {
             {feedback && (
               <div
                 role="status"
-                className={`mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
-                  feedback.type === "error"
-                    ? "bg-rose-50 text-rose-700"
-                    : "bg-slate-100 text-slate-700"
-                }`}
+                className="mt-2.5 flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
               >
                 <Info
                   className="mt-0.5 size-3.5 shrink-0"
                   aria-hidden="true"
                 />
-                <span>{feedback.message}</span>
+                <span>{feedback}</span>
               </div>
             )}
           </div>

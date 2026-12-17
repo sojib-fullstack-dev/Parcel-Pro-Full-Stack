@@ -1,4 +1,6 @@
 import { Router } from "express";
+
+import { PaymentController } from "../payment/payment.controller.js";
 import { requireAuth } from "./auth.middleware.js";
 
 const router = Router();
@@ -14,5 +16,8 @@ router.get("/", requireAuth, (req, res) => {
     data: req.user,
   });
 });
+
+router.get("/payments", requireAuth, PaymentController.getMyPayments);
+router.get("/payments/:id", requireAuth, PaymentController.getMyPaymentById);
 
 export default router;

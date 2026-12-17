@@ -425,24 +425,34 @@ export function CustomerParcelTable() {
                   View
                 </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handlePay(parcel)}
-                  disabled={payingParcelId === parcel._id}
-                  className="gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800"
-                >
-                  {payingParcelId === parcel._id ? (
-                    <Loader2
-                      className="size-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <CreditCard className="size-3.5" aria-hidden="true" />
+                {parcel.paymentType === "PREPAID" &&
+                  parcel.status === "PENDING_PAYMENT" &&
+                  parcel.paymentStatus !== "PAID" &&
+                  parcel.paymentStatus !== "REFUND_PENDING" &&
+                  parcel.paymentStatus !== "REFUNDED" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handlePay(parcel)}
+                      disabled={payingParcelId === parcel._id}
+                      className="gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800"
+                    >
+                      {payingParcelId === parcel._id ? (
+                        <Loader2
+                          className="size-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <CreditCard className="size-3.5" aria-hidden="true" />
+                      )}
+                      {payingParcelId === parcel._id
+                        ? "Redirecting..."
+                        : parcel.paymentStatus === "FAILED"
+                          ? "Retry pay"
+                          : "Pay"}
+                    </Button>
                   )}
-                  {payingParcelId === parcel._id ? "Redirecting..." : "Pay"}
-                </Button>
 
                 <Button
                   type="button"

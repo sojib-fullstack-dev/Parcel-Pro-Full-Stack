@@ -2,165 +2,215 @@
 
 import { useEffect, useState } from "react";
 import {
+  Banknote,
   Building2,
   CreditCard,
+  Loader2,
   Package,
+  PackageCheck,
+  RefreshCw,
   Truck,
   UserCog,
   Users,
 } from "lucide-react";
 
 import { StatCard } from "@/components/dashboard/layout/stat-card";
-import { authClient } from "@/lib/auth/client";
+import { Button } from "@/components/ui/button";
+import { type AdminOverview as AdminOverviewData, fetchAdminOverview } from "@/lib/payments";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-interface OverviewCounts {
-  customers: number | null;
-  operators: number | null;
-  branches: number | null;
-}
-
-async function readRoleCount(role: string): Promise<number | null> {
-  try {
-    const result = await authClient.admin.listUsers({
-      query: {
-        limit: 1,
-        offset: 0,
-        filterField: "role",
-        filterValue: role,
-      },
-    });
-
-    if (result.error) {
-      return null;
-    }
-
-    return result.data?.total ?? 0;
-  } catch {
-    return null;
-  }
-}
-
-async function readBranchCount(): Promise<number | null> {
-  try {
-    const response = await fetch(`${API_URL}/api/v1/branches`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const body = (await response.json()) as { data?: unknown };
-    return Array.isArray(body.data) ? body.data.length : null;
-  } catch {
-    return null;
-  }
-}
-
-function displayValue(value: number | null, isLoading: boolean): string {
-  if (isLoading) {
-    return "—";
-  }
-
-  return value === null ? "—" : value.toLocaleString("en-BD");
-}
-
-function countHint(
-  value: number | null,
-  isLoading: boolean,
-  emptyHint: string
-): string {
-  if (isLoading) {
-    return "Loading...";
-  }
-
-  if (value === null) {
-    return "Unavailable right now";
-  }
-
-  return value === 0 ? emptyHint : "Registered in ParcelPro";
+function formatTaka(amount: number): string {
+  return `৳${amount.toLocaleString("en-BD")}`;
 }
 
 export function AdminOverview() {
-  const [counts, setCounts] = useState<OverviewCounts>({
-    customers: null,
-    operators: null,
-    branches: null,
-  });
+  const [data, setData] = useState<AdminOverviewData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadCounts() {
-      const [customers, operators, branches] = await Promise.all([
-        readRoleCount("CUSTOMER"),
-        readRoleCount("OPERATOR"),
-        readBranchCount(),
-      ]);
+    async function loadOverview() {
+      try {
+        const result = await fetchAdminOverview();
 
-      if (cancelled) {
-        return;
+        if (!cancelled) {
+          setData(result);
+          setError(null);
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setData(null);
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Could not load dashboard statistics."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
-
-      setCounts({ customers, operators, branches });
-      setIsLoading(false);
     }
 
-    void loadCounts();
+    void loadOverview();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadToken]);
+
+  const retry = () => {
+    setIsLoading(true);
+    setError(null);
+    setReloadToken((token) => token + 1);
+  };
+
+  const countValue = (value: number | undefined): string =>
+    isLoading || value === undefined ? "—" : value.toLocaleString("en-BD");
+
+  const hint = (value: string) => (isLoading ? "Loading..." : value);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <StatCard
-        label="Customers"
-        value={displayValue(counts.customers, isLoading)}
-        hint={countHint(counts.customers, isLoading, "No customers yet")}
-        icon={Users}
-        tone="teal"
-      />
-      <StatCard
-        label="Operators"
-        value={displayValue(counts.operators, isLoading)}
-        hint={countHint(counts.operators, isLoading, "No operators yet")}
-        icon={UserCog}
-        tone="blue"
-      />
-      <StatCard
-        label="Branches"
-        value={displayValue(counts.branches, isLoading)}
-        hint={countHint(counts.branches, isLoading, "No branches yet")}
-        icon={Building2}
-        tone="amber"
-      />
-      <StatCard
-        label="Parcels"
-        value="0"
-        hint="No parcel records yet"
-        icon={Package}
-        tone="slate"
-      />
-      <StatCard
-        label="Deliveries"
-        value="0"
-        hint="No delivery records yet"
-        icon={Truck}
-        tone="slate"
-      />
-      <StatCard
-        label="Payments"
-        value="৳0"
-        hint="No payment records yet"
-        icon={CreditCard}
-        tone="slate"
-      />
+    <div className="space-y-4">
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={retry}
+            disabled={isLoading}
+            className="w-fit gap-1.5 border-rose-200 bg-white text-rose-700 hover:bg-rose-100"
+          >
+            <RefreshCw
+              className={isLoading ? "size-3.5 animate-spin" : "size-3.5"}
+              aria-hidden="true"
+            />
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {isLoading && (
+        <p className="flex items-center gap-2 text-xs text-slate-500">
+          <Loader2 className="size-3.5 animate-spin text-teal-600" aria-hidden="true" />
+          Loading live statistics from the database...
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Customers"
+          value={countValue(data?.counts.customers)}
+          hint={hint(
+            (data?.counts.customers ?? 0) === 0
+              ? "No customers yet"
+              : "Registered in ParcelPro"
+          )}
+          icon={Users}
+          tone="teal"
+        />
+        <StatCard
+          label="Operators"
+          value={countValue(data?.counts.operators)}
+          hint={hint(
+            (data?.counts.operators ?? 0) === 0
+              ? "No operators yet"
+              : "Staff accounts"
+          )}
+          icon={UserCog}
+          tone="blue"
+        />
+        <StatCard
+          label="Branches"
+          value={countValue(data?.counts.branches)}
+          hint={hint(
+            data
+              ? `${data.counts.activeBranches} active ${
+                  data.counts.activeBranches === 1 ? "branch" : "branches"
+                }`
+              : "Unavailable right now"
+          )}
+          icon={Building2}
+          tone="amber"
+        />
+        <StatCard
+          label="Total parcels"
+          value={countValue(data?.parcels.total)}
+          hint={hint(
+            data
+              ? `${data.parcels.pendingPayment} awaiting payment · ${data.parcels.cancelled} cancelled`
+              : "Unavailable right now"
+          )}
+          icon={Package}
+          tone="slate"
+        />
+        <StatCard
+          label="Delivered"
+          value={countValue(data?.parcels.delivered)}
+          hint={hint(
+            data
+              ? `${(data.deliverySuccessRate * 100).toFixed(1)}% success rate${
+                  data.averageDeliveryHours !== null
+                    ? ` · avg ${data.averageDeliveryHours}h`
+                    : ""
+                }`
+              : "Unavailable right now"
+          )}
+          icon={PackageCheck}
+          tone="teal"
+        />
+        <StatCard
+          label="In transit"
+          value={countValue(data?.parcels.inTransit)}
+          hint={hint(
+            data
+              ? `${data.parcels.booked} booked and waiting at origin`
+              : "Unavailable right now"
+          )}
+          icon={Truck}
+          tone="blue"
+        />
+        <StatCard
+          label="Collected revenue"
+          value={
+            isLoading || !data
+              ? "—"
+              : formatTaka(data.revenue.totalCollected)
+          }
+          hint={hint(
+            data
+              ? `Prepaid ${formatTaka(
+                  data.revenue.prepaidCollected
+                )} · COD ${formatTaka(data.revenue.codCollected)}`
+              : "Unavailable right now"
+          )}
+          icon={CreditCard}
+          tone="teal"
+        />
+        <StatCard
+          label="COD outstanding"
+          value={
+            isLoading || !data ? "—" : formatTaka(data.codOutstanding)
+          }
+          hint={hint(
+            data
+              ? `Refund pending ${formatTaka(
+                  data.payments.refundPendingAmount
+                )} (${data.payments.refundPendingCount})`
+              : "Unavailable right now"
+          )}
+          icon={Banknote}
+          tone="amber"
+        />
+      </div>
     </div>
   );
 }

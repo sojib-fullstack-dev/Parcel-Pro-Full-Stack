@@ -1,8 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { UserDirectory } from "@/components/dashboard/users/user-directory";
+import { requireRole } from "@/lib/auth/server";
 
-export default function AdminUsersPage() {
+export default async function AdminUsersPage() {
+  const user = await requireRole("ADMIN");
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -13,7 +16,7 @@ export default function AdminUsersPage() {
 
       <Card className="bg-white">
         <CardContent>
-          <UserDirectory />
+          <UserDirectory currentUserId={user.id} />
         </CardContent>
       </Card>
     </div>

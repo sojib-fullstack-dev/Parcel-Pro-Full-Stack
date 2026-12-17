@@ -1,5 +1,9 @@
 import mongoose, { Schema } from "mongoose";
-import { IContactInfo, IParcel } from "./parcel.interface.js";
+import {
+  IContactInfo,
+  IDeliveryInfo,
+  IParcel,
+} from "./parcel.interface.js";
 
 const contactSchema = new Schema<IContactInfo>(
   {
@@ -34,6 +38,40 @@ const contactSchema = new Schema<IContactInfo>(
   }
 );
 
+const deliverySchema = new Schema<IDeliveryInfo>(
+  {
+    deliveredAt: {
+      type: Date,
+      required: true,
+    },
+    deliveredBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    receivedByName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 80,
+    },
+    receivedByRelation: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 50,
+    },
+    note: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
 const parcelSchema = new Schema<IParcel>(
   {
     trackingId: {
@@ -56,6 +94,16 @@ const parcelSchema = new Schema<IParcel>(
       type: Schema.Types.ObjectId,
       ref: "Branch",
       required: true,
+    },
+    currentBranchId: {
+      type: Schema.Types.ObjectId,
+      ref: "Branch",
+      default: null,
+    },
+    inTransitToBranchId: {
+      type: Schema.Types.ObjectId,
+      ref: "Branch",
+      default: null,
     },
     originDistrict: {
       type: String,
@@ -132,6 +180,33 @@ const parcelSchema = new Schema<IParcel>(
       required: true,
       min: 0,
     },
+    codCollectedAmount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    deliveryAttempts: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    lastDeliveryAttemptAt: {
+      type: Date,
+      default: null,
+    },
+    lastDeliveryAttemptReason: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+    delivery: {
+      type: deliverySchema,
+      default: null,
+    },
+    lastStatusAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
   {
     timestamps: true,
@@ -139,5 +214,9 @@ const parcelSchema = new Schema<IParcel>(
 );
 
 parcelSchema.index({ customerId: 1, createdAt: -1 });
+parcelSchema.index({ currentBranchId: 1, status: 1, updatedAt: -1 });
+parcelSchema.index({ originBranchId: 1, status: 1, createdAt: -1 });
+parcelSchema.index({ destinationBranchId: 1, status: 1, createdAt: -1 });
+parcelSchema.index({ inTransitToBranchId: 1, status: 1 });
 
 export const Parcel = mongoose.model<IParcel>("Parcel", parcelSchema);

@@ -24,7 +24,7 @@ import { requireRole } from "@/lib/auth/server";
 const ADMIN_SHORTCUTS = [
   {
     label: "Manage operators",
-    description: "Create and deactivate operator accounts",
+    description: "Create, reassign and deactivate operator accounts",
     href: "/dashboard/admin/operators",
     icon: UserCog,
   },
@@ -36,7 +36,7 @@ const ADMIN_SHORTCUTS = [
   },
   {
     label: "Manage users",
-    description: "Browse customer and staff accounts",
+    description: "Ban users, change roles and revoke sessions",
     href: "/dashboard/admin/users",
     icon: Users,
   },
@@ -48,7 +48,7 @@ const ADMIN_SHORTCUTS = [
   },
   {
     label: "Payments",
-    description: "Review delivery charge records",
+    description: "Monitor online payments and COD reconciliation",
     href: "/dashboard/admin/payments",
     icon: CreditCard,
   },

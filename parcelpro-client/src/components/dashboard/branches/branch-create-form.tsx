@@ -15,9 +15,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import {
+  API_URL,
+  type ApiErrorBody,
+  getBearerToken,
+  readApiError,
+} from "@/lib/api-client";
 
 const EMPTY_FORM = {
   branchCode: "",
@@ -59,26 +62,34 @@ export function BranchCreateForm() {
     setIsSubmitting(true);
 
     try {
+      const token = await getBearerToken();
       const response = await fetch(`${API_URL}/api/v1/branches`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(payload),
       });
 
-      const body = (await response.json().catch(() => null)) as {
-        message?: string;
-      } | null;
+      const body = (await response.json().catch(() => null)) as
+        | ApiErrorBody
+        | null;
 
       if (!response.ok) {
-        toast.error(body?.message || "Could not create the branch.");
+        toast.error(readApiError(body, "Could not create the branch."));
         return;
       }
 
       toast.success(`Branch ${payload.branchCode} created.`);
       setForm(EMPTY_FORM);
       router.refresh();
-    } catch {
-      toast.error("Could not reach the server. Please try again.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not reach the server. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }

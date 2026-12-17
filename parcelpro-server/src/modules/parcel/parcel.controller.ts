@@ -15,7 +15,11 @@ const createParcel = async (
       return;
     }
 
-    const result = await ParcelService.createParcel(req.body, req.user.id);
+    const result = await ParcelService.createParcel(
+      req.body,
+      req.user.id,
+      req.user.name
+    );
 
     res.status(201).json({
       success: true,
@@ -98,7 +102,11 @@ const cancelParcel = async (
       ? req.params.id[0]
       : req.params.id;
 
-    const result = await ParcelService.cancelParcel(parcelId, req.user.id);
+    const result = await ParcelService.cancelParcel(
+      parcelId,
+      req.user.id,
+      req.user.name
+    );
 
     res.status(200).json({
       success: true,

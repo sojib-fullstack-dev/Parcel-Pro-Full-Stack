@@ -5,6 +5,7 @@ import env from "../../config/env.js";
 import { sslcommerzConfig } from "../../config/sslcommerz.js";
 import { Parcel } from "../parcel/parcel.model.js";
 import { ParcelStatus, ParcelPaymentStatus } from "../parcel/parcel.interface.js";
+import { TrackingService } from "../tracking/tracking.service.js";
 import { IPayment, PaymentStatus } from "./payment.interface.js";
 import { Payment } from "./payment.model.js";
 
@@ -23,6 +24,24 @@ export interface PaymentInitiationDto {
   status: PaymentStatus;
   gatewayUrl: string | null;
   expiresAt?: Date;
+}
+
+export interface CustomerPaymentDto {
+  id: string;
+  transactionId: string;
+  parcelId: string;
+  trackingId: string | null;
+  type: IPayment["type"];
+  method: IPayment["method"];
+  status: PaymentStatus;
+  amount: number;
+  currency: string;
+  failureReason?: string;
+  initiatedAt: Date;
+  paidAt?: Date;
+  failedAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export type GatewayOutcome = "success" | "failed" | "cancelled";
@@ -268,7 +287,9 @@ const initiatePayment = async (
     );
   }
 
-  if (!PAYABLE_PARCEL_STATUSES.includes(parcel.status)) {
+  const parcelStatus = (parcel.status ?? "BOOKED") as ParcelStatus;
+
+  if (!PAYABLE_PARCEL_STATUSES.includes(parcelStatus)) {
     throw httpError(400, "This parcel can no longer be paid.");
   }
 
@@ -362,6 +383,12 @@ const initiatePayment = async (
   }
 };
 
+const TERMINAL_VERIFIED_STATUSES: PaymentStatus[] = [
+  "SUCCESS",
+  "REFUND_PENDING",
+  "REFUNDED",
+];
+
 const verifyPayment = async (tranId: string, valId: string): Promise<void> => {
   const payment = await Payment.findOne({ providerTranId: tranId });
 
@@ -369,7 +396,8 @@ const verifyPayment = async (tranId: string, valId: string): Promise<void> => {
     throw httpError(404, "Payment not found.");
   }
 
-  if (payment.status === "SUCCESS") {
+  // Duplicate IPN / redirect: this payment was already verified earlier.
+  if (TERMINAL_VERIFIED_STATUSES.includes(payment.status)) {
     return;
   }
 
@@ -397,40 +425,105 @@ const verifyPayment = async (tranId: string, valId: string): Promise<void> => {
     throw httpError(400, "The payment store does not match.");
   }
 
-  payment.status = "SUCCESS";
-  payment.providerTransactionId =
-    validation.bank_tran_id || payment.providerTransactionId;
-  payment.providerValidationId = valId;
-  payment.providerStatus = gatewayStatus;
-  payment.providerResponse = {
-    status: gatewayStatus,
-    store_id: validation.store_id,
-  };
-  payment.failureReason = undefined;
-  payment.paidAt = new Date();
-  await payment.save();
-
   const parcel = await Parcel.findById(payment.parcelId);
 
   if (!parcel) {
+    throw httpError(404, "Parcel not found.");
+  }
+
+  const capturedAt = new Date();
+  const providerTransactionId =
+    validation.bank_tran_id || payment.providerTransactionId;
+  const providerResponse = {
+    status: gatewayStatus,
+    store_id: validation.store_id,
+  };
+
+  const existingSuccess = await Payment.findOne({
+    parcelId: payment.parcelId,
+    type: payment.type,
+    status: "SUCCESS",
+    _id: { $ne: payment._id },
+  });
+
+  const parcelStatus = (parcel.status ?? "BOOKED") as ParcelStatus;
+  const isLateForClosedParcel = [
+    "CANCELLED",
+    "DELIVERED",
+    "RETURNED",
+  ].includes(parcelStatus);
+
+  // A duplicate or late verified capture must never create a second SUCCESS
+  // row or resurrect a cancelled/delivered parcel. Record the captured money
+  // as REFUND_PENDING so an admin can process the refund.
+  if (existingSuccess || isLateForClosedParcel) {
+    payment.status = "REFUND_PENDING";
+
+    if (existingSuccess) {
+      payment.originalPaymentId = existingSuccess._id as Types.ObjectId;
+    }
+
+    payment.providerTransactionId = providerTransactionId;
+    payment.providerValidationId = valId;
+    payment.providerStatus = gatewayStatus;
+    payment.providerResponse = providerResponse;
+    payment.failureReason = undefined;
+    payment.paidAt = capturedAt;
+    await payment.save();
+
+    if (isLateForClosedParcel) {
+      parcel.paymentStatus = "REFUND_PENDING";
+      await parcel.save();
+    } else if (
+      parcel.paymentStatus !== "PAID" &&
+      parcel.paymentStatus !== "REFUND_PENDING" &&
+      parcel.paymentStatus !== "REFUNDED"
+    ) {
+      parcel.paymentStatus = "PAID";
+      await parcel.save();
+    }
+
     return;
   }
 
-  if (
-    parcel.status === "CANCELLED" ||
-    parcel.status === "DELIVERED" ||
-    parcel.status === "RETURNED"
-  ) {
-    parcel.paymentStatus = "REFUND_PENDING";
-  } else {
-    parcel.paymentStatus = "PAID";
+  payment.status = "SUCCESS";
+  payment.providerTransactionId = providerTransactionId;
+  payment.providerValidationId = valId;
+  payment.providerStatus = gatewayStatus;
+  payment.providerResponse = providerResponse;
+  payment.failureReason = undefined;
+  payment.paidAt = capturedAt;
+  await payment.save();
 
-    if (parcel.status === "PENDING_PAYMENT") {
-      parcel.status = "BOOKED";
-    }
+  const previousStatus = parcel.status as ParcelStatus | undefined;
+  const transitionedToBooked =
+    !parcel.status || parcel.status === "PENDING_PAYMENT";
+
+  parcel.paymentStatus = "PAID";
+
+  if (transitionedToBooked) {
+    parcel.status = "BOOKED";
+    parcel.lastStatusAt = new Date();
   }
 
   await parcel.save();
+
+  if (transitionedToBooked) {
+    try {
+      await TrackingService.appendEvent({
+        parcelId: parcel._id as Types.ObjectId,
+        status: "BOOKED",
+        previousStatus: previousStatus ?? "PENDING_PAYMENT",
+        location: "System",
+        actorRole: "SYSTEM",
+        actorName: "System",
+        source: "SYSTEM",
+        publicNote: "Payment confirmed. Booking confirmed.",
+      });
+    } catch (error) {
+      console.error("Could not append payment tracking event:", error);
+    }
+  }
 };
 
 const handleGatewayResult = async (
@@ -469,7 +562,7 @@ const handleGatewayResult = async (
       await verifyPayment(tranId, valId);
       return { ...base, outcome: "success" };
     } catch (error) {
-      if (payment.status !== "SUCCESS") {
+      if (!TERMINAL_VERIFIED_STATUSES.includes(payment.status)) {
         payment.status = "FAILED";
         payment.failureReason =
           error instanceof Error ? error.message : "Payment verification failed.";
@@ -527,6 +620,86 @@ const handleGatewayResult = async (
   };
 };
 
+const listMyPayments = async (
+  customerId: string
+): Promise<CustomerPaymentDto[]> => {
+  const payments = await Payment.find({ customerId })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (payments.length === 0) {
+    return [];
+  }
+
+  const parcelIds = [
+    ...new Set(payments.map((payment) => String(payment.parcelId))),
+  ];
+  const parcels = await Parcel.find({ _id: { $in: parcelIds } })
+    .select({ trackingId: 1 })
+    .lean();
+  const trackingMap = new Map(
+    parcels.map((parcel) => [String(parcel._id), parcel.trackingId])
+  );
+
+  return payments.map((payment) => ({
+    id: String(payment._id),
+    transactionId: payment.providerTranId || String(payment._id),
+    parcelId: String(payment.parcelId),
+    trackingId: trackingMap.get(String(payment.parcelId)) ?? null,
+    type: payment.type,
+    method: payment.method,
+    status: payment.status,
+    amount: payment.amount,
+    currency: payment.currency,
+    failureReason: payment.failureReason,
+    initiatedAt: payment.initiatedAt,
+    paidAt: payment.paidAt,
+    failedAt: payment.failedAt,
+    createdAt: payment.createdAt,
+    updatedAt: payment.updatedAt,
+  }));
+};
+
+const getMyPaymentById = async (
+  paymentId: string,
+  customerId: string
+): Promise<CustomerPaymentDto> => {
+  if (!Types.ObjectId.isValid(paymentId)) {
+    throw httpError(404, "Payment not found.");
+  }
+
+  const payment = await Payment.findOne({
+    _id: paymentId,
+    customerId,
+  }).lean();
+
+  if (!payment) {
+    throw httpError(404, "Payment not found.");
+  }
+
+  const parcel = await Parcel.findById(payment.parcelId)
+    .select({ trackingId: 1 })
+    .lean();
+
+  return {
+    id: String(payment._id),
+    transactionId: payment.providerTranId || String(payment._id),
+    parcelId: String(payment.parcelId),
+    trackingId: parcel?.trackingId ?? null,
+    type: payment.type,
+    method: payment.method,
+    status: payment.status,
+    amount: payment.amount,
+    currency: payment.currency,
+    failureReason: payment.failureReason,
+    initiatedAt: payment.initiatedAt,
+    paidAt: payment.paidAt,
+    failedAt: payment.failedAt,
+    createdAt: payment.createdAt,
+    updatedAt: payment.updatedAt,
+  };
+};
+
 const getResultUrl = (result: GatewayResult): string => {
   const url = new URL("/dashboard/customer/payments/result", env.CLIENT_URL);
 
@@ -551,5 +724,7 @@ export const PaymentService = {
   initiatePayment,
   verifyPayment,
   handleGatewayResult,
+  listMyPayments,
+  getMyPaymentById,
   getResultUrl,
 };

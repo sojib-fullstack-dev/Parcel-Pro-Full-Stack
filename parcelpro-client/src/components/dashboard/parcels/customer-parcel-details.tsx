@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  Clock3,
   CreditCard,
+  ExternalLink,
+  History,
   Loader2,
   MapPin,
   Package,
@@ -34,6 +38,27 @@ import {
 
 interface CustomerParcelDetailsProps {
   parcelId: string;
+}
+
+function formatTimelineDateTime(value?: string): string {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Dhaka",
+  });
 }
 
 function DetailRow({
@@ -286,6 +311,93 @@ export function CustomerParcelDetails({
               </p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-white">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <History className="size-4 text-teal-600" aria-hidden="true" />
+              Tracking timeline
+            </CardTitle>
+            <CardDescription>
+              Branch-verified checkpoints for this parcel.
+            </CardDescription>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 border-slate-200 text-slate-700"
+            render={<Link href={`/track/${parcel.trackingId}`} />}
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            Public tracking
+          </Button>
+        </CardHeader>
+
+        <CardContent>
+          {parcel.timeline && parcel.timeline.length > 0 ? (
+            <ol className="space-y-0">
+              {[...parcel.timeline].reverse().map((event, index) => {
+                const isLatest = index === 0;
+
+                return (
+                  <li
+                    key={`${event.status}-${event.occurredAt}-${index}`}
+                    className="relative flex gap-4 pb-5 last:pb-0"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={`mt-1 size-3 shrink-0 rounded-full ring-4 ${
+                          isLatest
+                            ? "bg-teal-600 ring-teal-50"
+                            : "bg-slate-300 ring-slate-50"
+                        }`}
+                      />
+                      {index < parcel.timeline!.length - 1 && (
+                        <span className="mt-1 w-px flex-1 bg-slate-200" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {getParcelStatusLabel(event.status)}
+                        </p>
+                        {isLatest && (
+                          <Badge
+                            variant="secondary"
+                            className="bg-teal-50 text-teal-700"
+                          >
+                            Latest
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {event.message}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="size-3" aria-hidden="true" />
+                          {event.location}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock3 className="size-3" aria-hidden="true" />
+                          {formatTimelineDateTime(event.occurredAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="text-sm text-slate-500">
+              No tracking updates have been recorded yet.
+            </p>
+          )}
         </CardContent>
       </Card>
 

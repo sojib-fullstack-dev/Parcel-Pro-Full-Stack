@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
+  CreditCard,
   Loader2,
   MapPin,
   Package,
@@ -34,6 +35,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { PRICING_RULES } from "@/data/homepage-data";
 import { computeRateEstimate } from "@/lib/parcel-pricing";
+import { initiateParcelPayment } from "@/lib/parcels";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -67,6 +69,7 @@ interface BookingForm {
 }
 
 interface BookedParcel {
+  _id: string;
   trackingId: string;
   originBranchId: string;
   destinationBranchId: string;
@@ -118,6 +121,7 @@ export function ParcelBookingForm({
   const [form, setForm] = useState<BookingForm>(EMPTY_FORM);
   const [booking, setBooking] = useState<BookedParcel | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isStartingPayment, setIsStartingPayment] = useState(false);
 
   const originBranch = branches.find(
     (branch) => branch._id === form.originBranchId
@@ -258,6 +262,26 @@ export function ParcelBookingForm({
     });
   };
 
+  const handlePayNow = async () => {
+    if (!booking || booking.paymentType !== "PREPAID") {
+      return;
+    }
+
+    setIsStartingPayment(true);
+
+    try {
+      const payment = await initiateParcelPayment(booking._id);
+      window.location.assign(payment.gatewayUrl);
+    } catch (paymentError) {
+      toast.error(
+        paymentError instanceof Error
+          ? paymentError.message
+          : "Could not start the payment. You can try again from My parcels."
+      );
+      setIsStartingPayment(false);
+    }
+  };
+
   if (booking) {
     const bookedOrigin = branches.find(
       (branch) => branch._id === booking.originBranchId
@@ -322,9 +346,9 @@ export function ParcelBookingForm({
 
           {booking.paymentType === "PREPAID" ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              This parcel is waiting for online payment. Open My parcels and
-              press <span className="font-semibold">Pay</span> to complete it
-              with SSLCommerz.
+              This parcel is waiting for online payment. Pay now with
+              SSLCommerz, or come back later from{" "}
+              <span className="font-semibold">My parcels</span> to retry.
             </p>
           ) : null}
 
@@ -332,6 +356,24 @@ export function ParcelBookingForm({
             Hand over the parcel at the origin branch. Branch staff will check
             it against this booking.
           </p>
+
+          {booking.paymentType === "PREPAID" ? (
+            <Button
+              type="button"
+              onClick={() => void handlePayNow()}
+              disabled={isStartingPayment}
+              className="h-10 w-full gap-2 bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              {isStartingPayment ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CreditCard className="size-4" aria-hidden="true" />
+              )}
+              {isStartingPayment
+                ? "Redirecting to SSLCommerz..."
+                : `Pay ${booking.totalPayable} BDT now`}
+            </Button>
+          ) : null}
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button

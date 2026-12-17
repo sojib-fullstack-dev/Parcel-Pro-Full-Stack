@@ -14,7 +14,7 @@ app.use(
     origin: env.CLIENT_URL,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
   })
 );
 
@@ -24,8 +24,7 @@ app.all("/api/auth/*splat", (req, res, next) => {
   return toNodeHandler(auth)(req, res).catch(next);
 });
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/v1", router);
 
@@ -33,6 +32,15 @@ app.get("/", (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "Express TypeScript API is running",
+  });
+});
+
+// Return a consistent JSON envelope for unknown API routes instead of
+// Express's default HTML 404 page.
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.method} ${req.originalUrl} not found.`,
   });
 });
 

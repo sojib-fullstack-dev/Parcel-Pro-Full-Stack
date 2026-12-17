@@ -16,6 +16,7 @@ export type PaymentStatus =
 export interface IPayment {
   parcelId: Types.ObjectId;
   customerId: string;
+  originalPaymentId?: Types.ObjectId;
   type: PaymentType;
   method: PaymentMethod;
   status: PaymentStatus;
@@ -29,6 +30,13 @@ export interface IPayment {
   providerResponse?: Record<string, unknown>;
   gatewayUrl?: string;
   failureReason?: string;
+  tenderedAmount?: number;
+  changeAmount?: number;
+  collectedBy?: Types.ObjectId;
+  refundAmount?: number;
+  refundReason?: string;
+  refundedBy?: Types.ObjectId;
+  refundedAt?: Date;
   initiatedAt: Date;
   expiresAt?: Date;
   paidAt?: Date;

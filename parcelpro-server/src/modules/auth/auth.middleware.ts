@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import mongoose, { Types } from "mongoose";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import {
   JWT_ALGORITHMS,
@@ -70,34 +71,15 @@ export async function requireAuth(
     return;
   }
 
+  let payload: Record<string, unknown>;
+
   try {
-    const { payload } = await jwtVerify(token, JWKS, {
+    const verified = await jwtVerify(token, JWKS, {
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE,
       algorithms: JWT_ALGORITHMS,
     });
-
-    if (!payload.sub) {
-      sendError(res, 401, "UNAUTHENTICATED", "Token is missing a subject.");
-      return;
-    }
-
-    if (payload.banned === true) {
-      sendError(res, 403, "FORBIDDEN", "This account is banned.");
-      return;
-    }
-
-    req.user = {
-      id: payload.sub,
-      email: typeof payload.email === "string" ? payload.email : undefined,
-      name: typeof payload.name === "string" ? payload.name : undefined,
-      role: typeof payload.role === "string" ? payload.role : "CUSTOMER",
-      branchId: typeof payload.branchId === "string" ? payload.branchId : null,
-      employeeId:
-        typeof payload.employeeId === "string" ? payload.employeeId : null,
-    };
-
-    next();
+    payload = verified.payload as Record<string, unknown>;
   } catch (error) {
     if (error instanceof errors.JWTExpired) {
       sendError(
@@ -110,7 +92,91 @@ export async function requireAuth(
     }
 
     sendError(res, 401, "UNAUTHENTICATED", "Invalid or unverifiable token.");
+    return;
   }
+
+  if (!payload.sub || typeof payload.sub !== "string") {
+    sendError(res, 401, "UNAUTHENTICATED", "Token is missing a subject.");
+    return;
+  }
+
+  const db = mongoose.connection.db;
+
+  if (!db) {
+    sendError(
+      res,
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Authentication store is not connected."
+    );
+    return;
+  }
+
+  let user: Record<string, unknown> | null;
+
+  try {
+    const objectId = Types.ObjectId.isValid(payload.sub)
+      ? new Types.ObjectId(payload.sub)
+      : null;
+
+    user = await db.collection("user").findOne(
+      objectId
+        ? { _id: { $in: [payload.sub, objectId] as never[] } }
+        : { _id: payload.sub as never }
+    );
+  } catch (error) {
+    next(error);
+    return;
+  }
+
+  if (!user) {
+    sendError(res, 401, "UNAUTHENTICATED", "Account no longer exists.");
+    return;
+  }
+
+  // Role, branch and ban state can change after a token is issued. Always
+  // read the live user record so bans, demotions and reassignments apply
+  // right away instead of waiting for the short-lived JWT to expire.
+  if (user.banned === true) {
+    sendError(res, 403, "FORBIDDEN", "This account is banned.");
+    return;
+  }
+
+  req.user = {
+    id: String(user._id),
+    email:
+      typeof user.email === "string"
+        ? user.email
+        : typeof payload.email === "string"
+          ? payload.email
+          : undefined,
+    name:
+      typeof user.name === "string"
+        ? user.name
+        : typeof payload.name === "string"
+          ? payload.name
+          : undefined,
+    role:
+      typeof user.role === "string" && user.role
+        ? user.role
+        : typeof payload.role === "string"
+          ? payload.role
+          : "CUSTOMER",
+    branchId:
+      typeof user.branchId === "string"
+        ? user.branchId
+        : typeof payload.branchId === "string"
+          ? payload.branchId
+          : null,
+    employeeId:
+      typeof user.employeeId === "string"
+        ? user.employeeId
+        : typeof payload.employeeId === "string"
+          ? payload.employeeId
+          : null,
+  };
+
+  next();
 }
 
 /**

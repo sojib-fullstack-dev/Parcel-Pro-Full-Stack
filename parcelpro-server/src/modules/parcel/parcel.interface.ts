@@ -29,11 +29,22 @@ export interface IContactInfo {
   area: string;
 }
 
+export interface IDeliveryInfo {
+  deliveredAt: Date;
+  deliveredBy: Types.ObjectId;
+  receivedByName: string;
+  receivedByRelation: string;
+  note?: string;
+}
+
 export interface IParcel {
+  _id?: Types.ObjectId;
   trackingId: string;
   customerId: string;
   originBranchId: Types.ObjectId;
   destinationBranchId: Types.ObjectId;
+  currentBranchId?: Types.ObjectId | null;
+  inTransitToBranchId?: Types.ObjectId | null;
   originDistrict: string;
   destinationDistrict: string;
   sender: IContactInfo;
@@ -46,6 +57,12 @@ export interface IParcel {
   status: ParcelStatus;
   deliveryCharge: number;
   totalPayable: number;
+  codCollectedAmount?: number;
+  deliveryAttempts?: number;
+  lastDeliveryAttemptAt?: Date | null;
+  lastDeliveryAttemptReason?: string;
+  delivery?: IDeliveryInfo | null;
+  lastStatusAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }

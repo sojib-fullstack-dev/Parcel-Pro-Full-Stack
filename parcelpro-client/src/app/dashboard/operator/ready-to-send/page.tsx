@@ -1,14 +1,15 @@
 import { Send } from "lucide-react";
 
-import { ParcelQueuePage } from "@/components/dashboard/parcels/parcel-queue";
+import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function ReadyToSendPage() {
   return (
-    <ParcelQueuePage
+    <OperatorParcelQueue
       title="Ready to send"
-      description="Parcels packed and waiting for dispatch from your branch."
+      description="Parcels received at your branch and waiting for dispatch to their destination branch."
+      direction="ready-to-send"
       emptyTitle="Nothing ready to send"
-      emptyDescription="Parcels cleared for dispatch will appear here."
+      emptyDescription="Parcels received at origin and waiting for dispatch will appear here."
       icon={Send}
     />
   );

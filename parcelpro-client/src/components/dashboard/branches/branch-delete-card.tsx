@@ -14,9 +14,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import {
+  API_URL,
+  type ApiErrorBody,
+  getBearerToken,
+  readApiError,
+} from "@/lib/api-client";
 
 interface BranchDeleteCardProps {
   branch: {
@@ -47,25 +50,33 @@ export function BranchDeleteCard({ branch }: BranchDeleteCardProps) {
     setIsDeleting(true);
 
     try {
+      const token = await getBearerToken();
       const response = await fetch(
         `${API_URL}/api/v1/branches/${branch._id}`,
-        { method: "DELETE" }
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
       );
 
-      const body = (await response.json().catch(() => null)) as {
-        message?: string;
-      } | null;
+      const body = (await response.json().catch(() => null)) as
+        | ApiErrorBody
+        | null;
 
       if (!response.ok) {
-        toast.error(body?.message || "Could not delete the branch.");
+        toast.error(readApiError(body, "Could not delete the branch."));
         return;
       }
 
       toast.success(`Branch ${branch.branchCode} deleted.`);
       router.push("/dashboard/admin/branches");
       router.refresh();
-    } catch {
-      toast.error("Could not reach the server. Please try again.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not reach the server. Please try again."
+      );
     } finally {
       setIsDeleting(false);
     }

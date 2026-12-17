@@ -1,5 +1,9 @@
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import {
+  API_URL,
+  type ApiErrorBody,
+  getBearerToken,
+  readApiError,
+} from "@/lib/api-client";
 
 export type ParcelPaymentType = "PREPAID" | "COD";
 
@@ -40,6 +44,13 @@ export interface ParcelBranchSummary {
   phone: string;
 }
 
+export interface ParcelTimelineEvent {
+  status: ParcelStatus;
+  location: string;
+  occurredAt: string;
+  message: string;
+}
+
 export interface CustomerParcel {
   _id: string;
   trackingId: string;
@@ -59,39 +70,7 @@ export interface CustomerParcel {
   totalPayable: number;
   createdAt?: string;
   updatedAt?: string;
-}
-
-interface ApiErrorBody {
-  message?: string;
-  error?: {
-    message?: string;
-  };
-}
-
-const readErrorMessage = (body: ApiErrorBody | null, fallback: string) =>
-  body?.message || body?.error?.message || fallback;
-
-/**
- * The API expects a Bearer JWT. Better Auth creates one from the current
- * session cookie, so the browser does not store a token itself.
- */
-async function getBearerToken(): Promise<string> {
-  const response = await fetch(`${API_URL}/api/auth/token`, {
-    credentials: "include",
-    cache: "no-store",
-  });
-
-  const body = (await response.json().catch(() => null)) as {
-    token?: string;
-  } | null;
-
-  if (!response.ok || !body?.token) {
-    throw new Error(
-      "Your session could not be verified. Please sign in again."
-    );
-  }
-
-  return body.token;
+  timeline?: ParcelTimelineEvent[];
 }
 
 export async function fetchMyParcels(): Promise<CustomerParcel[]> {
@@ -109,7 +88,7 @@ export async function fetchMyParcels(): Promise<CustomerParcel[]> {
     | null;
 
   if (!response.ok) {
-    throw new Error(readErrorMessage(body, "Could not load your parcels."));
+    throw new Error(readApiError(body, "Could not load your parcels."));
   }
 
   return Array.isArray(body?.data) ? body.data : [];
@@ -147,7 +126,7 @@ export async function initiateParcelPayment(
 
   if (!response.ok) {
     throw new Error(
-      readErrorMessage(body, "Could not start the payment. Please try again.")
+      readApiError(body, "Could not start the payment. Please try again.")
     );
   }
 
@@ -175,7 +154,7 @@ export async function fetchParcelById(
     | null;
 
   if (!response.ok) {
-    throw new Error(readErrorMessage(body, "Could not load this parcel."));
+    throw new Error(readApiError(body, "Could not load this parcel."));
   }
 
   if (!body?.data) {
@@ -202,7 +181,7 @@ export async function cancelParcel(parcelId: string): Promise<void> {
     const body = (await response.json().catch(() => null)) as
       | ApiErrorBody
       | null;
-    throw new Error(readErrorMessage(body, "Could not cancel this parcel."));
+    throw new Error(readApiError(body, "Could not cancel this parcel."));
   }
 }
 

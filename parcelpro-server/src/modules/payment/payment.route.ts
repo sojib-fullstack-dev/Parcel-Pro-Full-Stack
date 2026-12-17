@@ -11,7 +11,12 @@ router.get("/sslcommerz/success", PaymentController.success);
 router.get("/sslcommerz/fail", PaymentController.fail);
 router.get("/sslcommerz/cancel", PaymentController.cancel);
 
-// SSLCommerz sends an application/x-www-form-urlencoded IPN here.
-router.post("/sslcommerz/ipn", PaymentController.ipn);
+// SSLCommerz sends an application/x-www-form-urlencoded IPN here, so only
+// this route needs the URL-encoded body parser.
+router.post(
+  "/sslcommerz/ipn",
+  express.urlencoded({ extended: false, limit: "100kb" }),
+  PaymentController.ipn
+);
 
 export const PaymentRouter = router;
