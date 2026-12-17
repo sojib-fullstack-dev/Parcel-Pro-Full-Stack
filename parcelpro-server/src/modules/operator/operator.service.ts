@@ -637,10 +637,20 @@ const toOperatorParcelDtos = async (
   );
 };
 
+// Older parcels inserted outside Mongoose have no status field. Treat a
+// missing status the same way normalizeStatus does: as BOOKED.
+const BOOKED_STATUS_MATCH: Array<{ status: "BOOKED" | null }> = [
+  { status: "BOOKED" },
+  { status: null },
+];
+
 const fullScopeCondition = (branchObjectId: Types.ObjectId) => ({
   $or: [
     { currentBranchId: branchObjectId },
-    { status: "BOOKED", originBranchId: branchObjectId },
+    {
+      $or: BOOKED_STATUS_MATCH,
+      originBranchId: branchObjectId,
+    },
     { status: "IN_TRANSIT", inTransitToBranchId: branchObjectId },
     {
       status: "IN_TRANSIT",
@@ -673,7 +683,10 @@ const directionCondition = (
     case "incoming":
       return {
         $or: [
-          { status: "BOOKED", originBranchId: branchObjectId },
+          {
+            $or: BOOKED_STATUS_MATCH,
+            originBranchId: branchObjectId,
+          },
           { status: "IN_TRANSIT", inTransitToBranchId: branchObjectId },
           {
             status: "IN_TRANSIT",
@@ -754,7 +767,11 @@ const listOperatorParcels = async (
   ];
 
   if (status) {
-    conditions.push({ status });
+    conditions.push(
+      status === "BOOKED"
+        ? { $or: BOOKED_STATUS_MATCH }
+        : { status }
+    );
   }
 
   if (search) {
@@ -830,7 +847,7 @@ const getOperatorBranchSummary = async (
     recentEvents,
   ] = await Promise.all([
     Parcel.countDocuments({
-      status: "BOOKED",
+      $or: BOOKED_STATUS_MATCH,
       originBranchId: branchObjectId,
     }),
     Parcel.countDocuments({
@@ -997,7 +1014,7 @@ const receiveParcel = async (
     const result = await Parcel.findOneAndUpdate(
       {
         _id: parcel._id,
-        status: "BOOKED",
+        $or: BOOKED_STATUS_MATCH,
         originBranchId: context.branchObjectId,
       },
       {
