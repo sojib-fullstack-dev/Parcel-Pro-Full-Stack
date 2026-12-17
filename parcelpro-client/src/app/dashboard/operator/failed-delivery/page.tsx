@@ -1,5 +1,3 @@
-import { PackageX } from "lucide-react";
-
 import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function FailedDeliveryPage() {
@@ -10,7 +8,6 @@ export default function FailedDeliveryPage() {
       direction="failed-delivery"
       emptyTitle="No failed deliveries"
       emptyDescription="Unsuccessful delivery attempts that need follow-up will appear here."
-      icon={PackageX}
     />
   );
 }

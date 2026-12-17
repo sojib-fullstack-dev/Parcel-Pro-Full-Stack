@@ -1,5 +1,3 @@
-import { Truck } from "lucide-react";
-
 import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function OutForDeliveryPage() {
@@ -10,7 +8,6 @@ export default function OutForDeliveryPage() {
       direction="out-for-delivery"
       emptyTitle="No parcels for delivery"
       emptyDescription="Parcels that have arrived at your destination branch will appear here to start delivery."
-      icon={Truck}
     />
   );
 }

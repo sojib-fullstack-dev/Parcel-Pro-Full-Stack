@@ -1,5 +1,3 @@
-import { ClipboardList } from "lucide-react";
-
 import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function OperatorParcelsPage() {
@@ -10,7 +8,6 @@ export default function OperatorParcelsPage() {
       direction="all"
       emptyTitle="No parcels at your branch"
       emptyDescription="Parcels assigned to your branch will appear in this list."
-      icon={ClipboardList}
     />
   );
 }

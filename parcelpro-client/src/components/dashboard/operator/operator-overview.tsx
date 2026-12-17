@@ -32,7 +32,6 @@ import {
   fetchOperatorBranchSummary,
 } from "@/lib/operator";
 import {
-  formatParcelDate,
   getParcelStatusBadgeClass,
   getParcelStatusLabel,
 } from "@/lib/parcels";
@@ -262,8 +261,10 @@ export function OperatorOverview() {
               ? "Loading..."
               : (queues?.failedDelivery ?? 0) > 0
                 ? `${queues?.failedDelivery} failed ${
-                    queues?.failedDelivery === 1 ? "attempt" : "attempts"
-                  } need follow-up`
+                    queues?.failedDelivery === 1
+                      ? "attempt needs"
+                      : "attempts need"
+                  } follow-up`
                 : "Completed deliveries"
           }
           icon={PackageCheck}
@@ -328,11 +329,7 @@ export function OperatorOverview() {
                           <MapPin className="size-3" aria-hidden="true" />
                           {event.location}
                         </span>
-                        <span>
-                          {formatParcelDate(event.occurredAt)}
-                          {" · "}
-                          {formatActivityTime(event.occurredAt)}
-                        </span>
+                        <span>{formatActivityTime(event.occurredAt)}</span>
                         {event.actorName && <span>By {event.actorName}</span>}
                       </p>
                     </div>

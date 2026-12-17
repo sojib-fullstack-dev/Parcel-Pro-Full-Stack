@@ -441,34 +441,13 @@ const getAvailableActions = (
   return [];
 };
 
+// Legacy parcels have no currentBranchId, so the owner fallback in
+// getParcelOwnerBranchId decides whether this branch may open the parcel.
+// This keeps detail access aligned with the queue queries.
 const isParcelInBranchScope = (
   parcel: ParcelRecord,
   branchId: string
-): boolean => {
-  const status = normalizeStatus(parcel.status);
-
-  if (parcel.currentBranchId && String(parcel.currentBranchId) === branchId) {
-    return true;
-  }
-
-  if (status === "BOOKED" && isAtOriginBranch(parcel, branchId)) {
-    return true;
-  }
-
-  if (status === "IN_TRANSIT" && isInboundToBranch(parcel, branchId)) {
-    return true;
-  }
-
-  if (
-    !parcel.currentBranchId &&
-    DESTINATION_STATUSES.includes(status) &&
-    String(parcel.destinationBranchId) === branchId
-  ) {
-    return true;
-  }
-
-  return false;
-};
+): boolean => getParcelOwnerBranchId(parcel) === branchId;
 
 const assertOwnerBranch = (
   parcel: ParcelRecord,

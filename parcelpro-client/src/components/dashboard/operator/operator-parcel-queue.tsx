@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import {
+  ClipboardList,
+  Inbox,
   Loader2,
+  PackageCheck,
+  PackageX,
   RefreshCw,
   Search,
+  Send,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -43,10 +49,18 @@ interface OperatorParcelQueueProps {
   direction: OperatorQueueDirection;
   emptyTitle: string;
   emptyDescription: string;
-  icon: LucideIcon;
 }
 
 type StatusFilter = "ALL" | ParcelStatus;
+
+const QUEUE_ICONS: Record<OperatorQueueDirection, LucideIcon> = {
+  all: ClipboardList,
+  incoming: Inbox,
+  "ready-to-send": Send,
+  "out-for-delivery": Truck,
+  delivered: PackageCheck,
+  "failed-delivery": PackageX,
+};
 
 const STATUS_OPTIONS: Record<OperatorQueueDirection, ParcelStatus[]> = {
   all: [
@@ -72,8 +86,8 @@ export function OperatorParcelQueue({
   direction,
   emptyTitle,
   emptyDescription,
-  icon: Icon,
 }: OperatorParcelQueueProps) {
+  const Icon = QUEUE_ICONS[direction];
   const [parcels, setParcels] = useState<OperatorParcel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

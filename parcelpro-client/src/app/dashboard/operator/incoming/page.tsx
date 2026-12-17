@@ -1,5 +1,3 @@
-import { Inbox } from "lucide-react";
-
 import { OperatorParcelQueue } from "@/components/dashboard/operator/operator-parcel-queue";
 
 export default function IncomingParcelsPage() {
@@ -10,7 +8,6 @@ export default function IncomingParcelsPage() {
       direction="incoming"
       emptyTitle="No incoming parcels"
       emptyDescription="Newly booked parcels at your origin branch and inbound parcels will appear here."
-      icon={Inbox}
     />
   );
 }
