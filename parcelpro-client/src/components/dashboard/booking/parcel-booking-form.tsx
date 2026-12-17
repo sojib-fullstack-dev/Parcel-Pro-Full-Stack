@@ -34,11 +34,9 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { PRICING_RULES } from "@/data/homepage-data";
+import { API_URL } from "@/lib/api-client";
 import { computeRateEstimate } from "@/lib/parcel-pricing";
 import { initiateParcelPayment } from "@/lib/parcels";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export interface BranchOption {
   _id: string;

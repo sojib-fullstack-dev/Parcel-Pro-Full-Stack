@@ -1,5 +1,14 @@
+// Server-side code calls the backend directly. Browser code uses relative
+// URLs so requests go through Next.js rewrites on the same origin, keeping
+// Better Auth session cookies on the client domain.
+const backendUrl = (
+  process.env.BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000"
+).replace(/\/+$/, "");
+
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  typeof window === "undefined" ? backendUrl : "";
 
 export interface ApiErrorBody {
   message?: string;

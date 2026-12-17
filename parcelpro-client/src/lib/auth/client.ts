@@ -6,10 +6,18 @@ import {
 
 import { adminClientRoles } from "@/lib/auth/admin-roles";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Auth requests must use the browser's own origin so Next.js can proxy them
+// to the API server and store the session cookie on the client domain.
+const baseURL =
+  typeof window !== "undefined"
+    ? window.location.origin
+    : process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3000");
 
 export const authClient = createAuthClient({
-  baseURL: apiUrl,
+  baseURL,
   plugins: [
     adminClient({ roles: adminClientRoles }),
     // Extra user fields defined on the server. This keeps updateUser()

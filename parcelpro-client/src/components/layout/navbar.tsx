@@ -47,7 +47,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#D8E2F0] bg-white/95 shadow-[0_6px_20px_-18px_rgba(23,70,162,0.65)] backdrop-blur-md">
       <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <BrandLogo />
+        <BrandLogo href="/" />
 
         <nav
           aria-label="Primary Navigation"
@@ -159,7 +159,7 @@ export function Navbar() {
             <SheetContent side="right" className="w-[300px] sm:w-[340px]">
               <SheetHeader className="border-b border-slate-100 pb-4 text-left">
                 <SheetTitle>
-                  <BrandLogo />
+                  <SheetClose render={<BrandLogo href="/" />} />
                 </SheetTitle>
               </SheetHeader>
 

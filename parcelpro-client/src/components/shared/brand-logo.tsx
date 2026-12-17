@@ -1,8 +1,10 @@
 import Link from "next/link";
+import type { ComponentPropsWithoutRef } from "react";
 import { PackageCheck } from "lucide-react";
 import { cn } from "cn";
 
-interface BrandLogoProps {
+interface BrandLogoProps
+  extends Omit<ComponentPropsWithoutRef<typeof Link>, "href" | "className"> {
   variant?: "light" | "dark";
   href?: string;
   className?: string;
@@ -12,16 +14,18 @@ export function BrandLogo({
   variant = "light",
   href = "/",
   className,
+  ...props
 }: BrandLogoProps) {
   const isDarkSurface = variant === "dark";
 
   return (
     <Link
-     href={href}
+      href={href}
       className={cn(
         "group inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
+      {...props}
     >
       <span className="relative flex size-10 items-center justify-center rounded-[0.9rem] bg-[#1746A2] text-white shadow-sm shadow-[#102B5D]/25 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-105">
         <PackageCheck className="size-[1.3rem]" aria-hidden="true" />
@@ -48,4 +52,3 @@ export function BrandLogo({
     </Link>
   );
 }
-
