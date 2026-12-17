@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2, LogOut, MapPin, Menu } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,14 @@ import { dashboardPathForRole } from "@/lib/auth/roles";
 export function Navbar() {
   const { data: session } = authClient.useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleLogoClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (window.location.pathname === "/") {
+      event.preventDefault();
+      window.history.replaceState(null, "", "/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -47,7 +55,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#D8E2F0] bg-white/95 shadow-[0_6px_20px_-18px_rgba(23,70,162,0.65)] backdrop-blur-md">
       <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <BrandLogo href="/" />
+        <BrandLogo href="/" onClick={handleLogoClick} />
 
         <nav
           aria-label="Primary Navigation"
@@ -159,7 +167,7 @@ export function Navbar() {
             <SheetContent side="right" className="w-[300px] sm:w-[340px]">
               <SheetHeader className="border-b border-slate-100 pb-4 text-left">
                 <SheetTitle>
-                  <SheetClose render={<BrandLogo href="/" />} />
+                  <SheetClose render={<BrandLogo href="/" onClick={handleLogoClick} />} />
                 </SheetTitle>
               </SheetHeader>
 

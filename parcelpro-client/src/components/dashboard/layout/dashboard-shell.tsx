@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/sheet";
 import { authClient } from "@/lib/auth/client";
 import {
-  dashboardPathForRole,
   formatRole,
   type AppRole,
 } from "@/lib/auth/roles";
@@ -177,7 +176,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
             </SheetContent>
           </Sheet>
 
-          <BrandLogo href={dashboardPathForRole(role)} />
+          <BrandLogo href="/" />
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <div className="hidden min-w-0 text-right leading-tight sm:block">
