@@ -10,33 +10,35 @@ interface BrandLogoProps {
 
 export function BrandLogo({
   variant = "light",
+  href = "/",
   className,
 }: BrandLogoProps) {
   const isDarkSurface = variant === "dark";
 
   return (
     <Link
-     href={'/'}
+     href={href}
       className={cn(
-        "inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
+        "group inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
     >
-      <span className="flex size-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm shadow-teal-600/25 transition-transform duration-200 group-hover:scale-105">
-        <PackageCheck className="size-5" aria-hidden="true" />
+      <span className="relative flex size-10 items-center justify-center rounded-[0.9rem] bg-[#1746A2] text-white shadow-sm shadow-[#102B5D]/25 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-105">
+        <PackageCheck className="size-[1.3rem]" aria-hidden="true" />
+        <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-[#F26B4F] ring-2 ring-white" />
       </span>
       <span className="flex flex-col leading-none">
         <span
           className={cn(
-            "text-lg font-bold tracking-tight",
+            "text-[1.05rem] font-bold tracking-[-0.04em]",
             isDarkSurface ? "text-white" : "text-slate-900"
           )}
         >
-          Parcel<span className="text-teal-600">Pro</span>
+          Parcel<span className="text-[#F26B4F]">Pro</span>
         </span>
         <span
           className={cn(
-            "text-[10px] font-medium tracking-wider uppercase",
+            "mt-1 text-[9px] font-semibold tracking-[0.12em] uppercase",
             isDarkSurface ? "text-slate-400" : "text-slate-500"
           )}
         >

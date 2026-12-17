@@ -134,9 +134,9 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_6px_20px_-18px_rgba(23,70,162,0.65)] backdrop-blur-md">
+        <div className="flex h-[4.25rem] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-7">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               render={
@@ -151,8 +151,8 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
               <Menu className="size-5" aria-hidden="true" />
             </SheetTrigger>
 
-            <SheetContent side="left" className="w-[290px] gap-0 p-0">
-              <SheetHeader className="border-b border-slate-200 px-4 py-4 text-left">
+            <SheetContent side="left" className="w-[300px] gap-0 border-slate-200 bg-slate-50 p-0">
+              <SheetHeader className="border-b border-slate-200 px-5 py-5 text-left">
                 <SheetTitle className="text-sm font-semibold text-slate-900">
                   {DASHBOARD_LABEL[role]}
                 </SheetTitle>
@@ -163,7 +163,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
 
               <nav
                 aria-label={`${formatRole(role)} dashboard navigation`}
-                className="flex-1 overflow-y-auto p-3"
+                className="flex-1 overflow-y-auto p-4"
               >
                 <NavLinks role={role} onNavigate={() => setMobileOpen(false)} />
               </nav>
@@ -191,7 +191,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
 
             <Badge
               variant="secondary"
-              className="hidden bg-teal-50 text-teal-700 sm:inline-flex"
+              className="hidden rounded-md bg-teal-50 px-2.5 py-1 text-teal-800 sm:inline-flex"
             >
               {formatRole(user.role)}
             </Badge>
@@ -227,13 +227,13 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
         <aside
           aria-label={`${formatRole(role)} dashboard sidebar`}
           className={cn(
-            "sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 lg:flex",
+            "sticky top-[4.25rem] hidden h-[calc(100vh-4.25rem)] shrink-0 flex-col border-r border-slate-200/80 bg-slate-50/80 transition-[width] duration-200 lg:flex",
             collapsed ? "w-[76px]" : "w-64"
           )}
         >
           <div
             className={cn(
-              "flex items-center border-b border-slate-200 py-3",
+              "flex items-center border-b border-slate-200/80 py-3",
               collapsed ? "justify-center px-2" : "justify-between px-4"
             )}
           >
@@ -262,21 +262,21 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
 
           <nav
             aria-label={`${formatRole(role)} dashboard navigation`}
-            className="flex-1 overflow-y-auto p-2"
+            className="flex-1 overflow-y-auto p-3"
           >
             <NavLinks role={role} collapsed={collapsed} />
           </nav>
 
           <div
             className={cn(
-              "border-t border-slate-200 p-3",
+              "border-t border-slate-200/80 p-3",
               collapsed && "flex justify-center"
             )}
             title={collapsed ? `${user.name} (${formatRole(user.role)})` : undefined}
           >
             <div
               className={cn(
-                "flex items-center gap-2.5 rounded-lg bg-slate-50 p-2",
+                "flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white p-2",
                 collapsed && "justify-center p-0.5"
               )}
             >
@@ -297,8 +297,8 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main className="min-w-0 flex-1 bg-[#F7F9FD]">
+          <div className="mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
             {children}
           </div>
         </main>

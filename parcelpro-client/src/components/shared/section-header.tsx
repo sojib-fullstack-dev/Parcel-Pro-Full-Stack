@@ -13,29 +13,29 @@ export function SectionHeader({
   eyebrow,
   title,
   description,
-  align = "center",
+  align = "left",
   className,
 }: SectionHeaderProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3",
+        "flex flex-col gap-3.5",
         align === "center"
           ? "mx-auto max-w-2xl items-center text-center"
-          : "max-w-2xl items-start text-left",
+          : "max-w-3xl items-start text-left",
         className
       )}
     >
       <Badge
         variant="secondary"
-        className="border border-teal-200/80 bg-teal-50 px-3 py-1 text-xs font-semibold tracking-wide text-teal-700"
+        className="border border-[#C9D9FF] bg-[#EAF1FF] px-3 py-1 text-xs font-semibold text-[#2453B5]"
       >
         {eyebrow}
       </Badge>
-      <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      <h2 className="text-[2rem] font-semibold leading-tight tracking-[-0.05em] text-slate-900 sm:text-[2.5rem]">
         {title}
       </h2>
-      <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
+      <p className="max-w-2xl text-base leading-7 text-slate-600">
         {description}
       </p>
     </div>

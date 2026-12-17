@@ -22,20 +22,20 @@ export function AuthCard({
   footer,
 }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-md border-slate-200/90 bg-white shadow-xl shadow-slate-200/60">
-      <CardHeader className="space-y-1.5 px-6 pt-6 pb-2 text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
+    <Card className="w-full max-w-md border-slate-200 bg-white shadow-[0_24px_64px_-36px_rgba(20,41,71,0.32)]">
+      <CardHeader className="space-y-2 px-7 pt-8 pb-2 text-left sm:px-8 sm:pt-9">
+        <CardTitle className="text-[1.8rem] font-semibold tracking-[-0.05em] text-slate-900">
           {title}
         </CardTitle>
-        <CardDescription className="text-sm text-slate-600">
+        <CardDescription className="text-sm leading-6 text-slate-600">
           {description}
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="px-6 pt-4 pb-6">{children}</CardContent>
+      <CardContent className="px-7 pt-5 pb-8 sm:px-8">{children}</CardContent>
 
       {footer && (
-        <CardFooter className="justify-center border-t border-slate-100 bg-slate-50/70 px-6 py-4 text-sm text-slate-600">
+        <CardFooter className="justify-start border-t border-slate-100 bg-slate-50/70 px-7 py-4 text-sm text-slate-600 sm:px-8">
           {footer}
         </CardFooter>
       )}

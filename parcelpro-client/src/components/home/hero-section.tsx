@@ -42,52 +42,41 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-slate-50 via-white to-white pt-14 pb-20 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28"
+      className="relative overflow-hidden bg-[#1746A2] pt-14 pb-20 text-white sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28"
     >
-      {/* Subtle SaaS grid & radial accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_20%,#000_65%,transparent_100%)]"
+        className="pointer-events-none absolute -top-32 right-[8%] size-[28rem] rounded-full border-[3.5rem] border-white/[0.06]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-teal-400/10 blur-3xl"
+        className="pointer-events-none absolute -bottom-40 -left-24 size-96 rounded-full bg-[#FFB84A]/10 blur-2xl"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-20 -left-24 h-80 w-80 rounded-full bg-sky-400/10 blur-3xl"
-      />
-
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
         {/* Left Column: Copy + Tracking Input */}
-        <div className="space-y-7 lg:col-span-6">
+        <div className="space-y-7 lg:col-span-6 lg:pr-5">
           <Badge
             variant="secondary"
-            className="gap-1.5 border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700"
+            className="gap-2 border border-[#FFD68A]/40 bg-[#FFD68A] px-3 py-1.5 text-xs font-semibold text-[#503500]"
           >
-            <span className="size-1.5 rounded-full bg-teal-500" />
+            <span className="size-1.5 rounded-full bg-[#1746A2]" />
             Nationwide Courier Management Platform
           </Badge>
 
           <div className="space-y-4">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
-              Fast, Reliable &amp;{" "}
-              <span className="bg-gradient-to-r from-teal-600 to-emerald-600 bg-clip-text text-transparent">
-                Auditable
-              </span>{" "}
-              Parcel Delivery
+            <h1 className="max-w-[13ch] text-[2.75rem] font-semibold leading-[1.04] tracking-[-0.065em] text-white sm:text-6xl lg:text-[4.25rem]">
+              Every parcel, accounted for.
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Book prepaid or Cash-on-Delivery shipments in seconds, drop off at
-              any active ParcelPro hub, and follow every branch-verified
-              checkpoint until safe doorstep delivery.
+            <p className="max-w-lg text-base leading-7 text-blue-100 sm:text-lg sm:leading-8">
+              Book a shipment, hand it off at a local branch, and follow its
+              verified journey across Bangladesh.
             </p>
           </div>
 
           {/* Parcel Tracking Form */}
           <div
             id="track-parcel"
-            className="scroll-mt-24 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-lg shadow-slate-200/50"
+            className="scroll-mt-24 rounded-2xl border border-white/60 bg-white p-2 shadow-[0_20px_50px_-24px_rgba(4,20,66,0.6)]"
           >
             <form
               onSubmit={handleTrackSubmit}
@@ -110,13 +99,13 @@ export function HeroSection() {
                     if (feedback) setFeedback(null);
                   }}
                   placeholder="Enter Tracking ID (e.g. PP7K2M9QX4T1)"
-                  className="h-11 border-0 bg-slate-50/70 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:bg-white focus-visible:ring-teal-500/30"
+                  className="h-12 border-0 bg-[#F0F5FF] pl-10 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:bg-white focus-visible:ring-[#1746A2]/30"
                 />
               </div>
               <Button
                 type="submit"
                 size="lg"
-                className="h-11 gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white shadow-sm shadow-teal-600/25 transition-all hover:bg-teal-700"
+                className="h-12 gap-2 rounded-xl bg-[#F26B4F] px-6 text-sm font-semibold text-white shadow-sm shadow-[#C64532]/30 transition-all hover:bg-[#D94F39]"
               >
                 Track Now
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -138,11 +127,11 @@ export function HeroSection() {
           </div>
 
           {/* Trust bullets */}
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-slate-600">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-blue-50">
             {HERO_TRUST_POINTS.map((point) => (
               <li key={point} className="flex items-center gap-2">
                 <CheckCircle2
-                  className="size-4 shrink-0 text-teal-600"
+                  className="size-4 shrink-0 text-[#8CE0BE]"
                   aria-hidden="true"
                 />
                 <span>{point}</span>
@@ -154,20 +143,20 @@ export function HeroSection() {
         {/* Right Column: Professional Courier Visual (Illustrative UI Schematic) */}
         <div className="relative lg:col-span-6">
           <div className="relative mx-auto max-w-lg lg:max-w-none">
-            <Card className="border-slate-200/90 bg-white/95 shadow-2xl shadow-slate-200/70 backdrop-blur">
-              <CardContent className="p-6 sm:p-7">
+            <Card className="border-white/70 bg-white text-slate-900 shadow-[0_24px_64px_-32px_rgba(4,20,66,0.55)]">
+              <CardContent className="p-5 sm:p-7">
                 {/* Visual Header */}
                 <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-slate-900 text-white">
-                      <Package className="size-5 text-teal-400" />
+                    <div className="flex size-11 items-center justify-center rounded-xl bg-[#1746A2] text-white">
+                      <Package className="size-5 text-[#FFCA67]" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
-                        Platform Preview
+                      <p className="text-xs font-medium text-slate-500">
+                        Parcel journey
                       </p>
-                      <p className="font-mono text-sm font-bold text-slate-900">
-                        Controlled Branch Dispatch
+                      <p className="text-sm font-semibold text-slate-900">
+                        A clear chain of custody
                       </p>
                     </div>
                   </div>
@@ -180,7 +169,7 @@ export function HeroSection() {
                 <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                   <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                     <span>Origin Hub</span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-700 ring-1 ring-teal-200">
+                    <span className="rounded-full bg-[#E9F7F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#19724F] ring-1 ring-[#B8E8D2]">
                       Direct Branch Routing
                     </span>
                     <span>Destination Hub</span>
@@ -197,8 +186,8 @@ export function HeroSection() {
                     </div>
 
                     <div className="relative flex flex-1 items-center">
-                      <div className="h-0.5 w-full bg-gradient-to-r from-teal-500 via-teal-400 to-emerald-500" />
-                      <div className="absolute left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border border-teal-200 bg-white text-teal-600 shadow-sm">
+                      <div className="h-1 w-full rounded-full bg-gradient-to-r from-[#F26B4F] via-[#FFCA67] to-[#37B98A]" />
+                      <div className="absolute left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white bg-[#FFCA67] text-[#1746A2] shadow-md">
                         <Truck className="size-4" aria-hidden="true" />
                       </div>
                     </div>
@@ -230,13 +219,13 @@ export function HeroSection() {
                         key={stage.label}
                         className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
                           stage.active
-                            ? "border-teal-200 bg-teal-50/70 text-teal-800"
+                            ? "border-[#B8E8D2] bg-[#E9F7F1] text-[#19724F]"
                             : "border-slate-200 bg-slate-50 text-slate-500"
                         }`}
                       >
                         <span
                           className={`size-2 rounded-full ${
-                            stage.active ? "bg-teal-500" : "bg-slate-300"
+                            stage.active ? "bg-[#37B98A]" : "bg-slate-300"
                           }`}
                         />
                         {stage.label}
@@ -249,7 +238,7 @@ export function HeroSection() {
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
                   <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5">
                     <ShieldCheck
-                      className="size-5 shrink-0 text-teal-600"
+                      className="size-5 shrink-0 text-[#F26B4F]"
                       aria-hidden="true"
                     />
                     <div>
@@ -263,7 +252,7 @@ export function HeroSection() {
                   </div>
                   <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5">
                     <MapPin
-                      className="size-5 shrink-0 text-teal-600"
+                      className="size-5 shrink-0 text-[#2876D2]"
                       aria-hidden="true"
                     />
                     <div>

@@ -45,8 +45,8 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#D8E2F0] bg-white/95 shadow-[0_6px_20px_-18px_rgba(23,70,162,0.65)] backdrop-blur-md">
+      <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <BrandLogo />
 
         <nav
@@ -57,7 +57,7 @@ export function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EAF1FF] hover:text-[#1746A2]"
             >
               {item.label}
             </Link>
@@ -66,7 +66,7 @@ export function Navbar() {
           {session?.user && (
             <Link
               href={dashboardPathForRole(session.user.role)}
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EAF1FF] hover:text-[#1746A2]"
             >
               Dashboard
             </Link>
@@ -77,10 +77,10 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5 text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+            className="gap-1.5 text-slate-700 hover:bg-[#EAF1FF] hover:text-[#1746A2]"
             render={<a href="#track-parcel" />}
           >
-            <MapPin className="size-4 text-teal-600" aria-hidden="true" />
+            <MapPin className="size-4 text-[#2876D2]" aria-hidden="true" />
             Track Parcel
           </Button>
 
@@ -123,7 +123,7 @@ export function Navbar() {
 
               <Button
                 size="sm"
-                className="gap-1.5 bg-teal-600 text-white shadow-sm shadow-teal-600/20 hover:bg-teal-700"
+                className="gap-1.5 bg-[#E85B43] text-white shadow-sm shadow-[#C64532]/20 hover:bg-[#D94F39]"
                 render={<Link href="/register" />}
               >
                 Get Started

@@ -26,11 +26,20 @@ const FEATURE_ICONS: Record<WhyChooseItem["iconName"], typeof ShieldCheck> = {
   lock: Lock,
 };
 
+const FEATURE_COLORS = [
+  "bg-[#EAF1FF] text-[#2453B5] ring-[#C9D9FF]",
+  "bg-[#FFF2D6] text-[#9A6200] ring-[#F6D99A]",
+  "bg-[#E9F7F1] text-[#19724F] ring-[#B8E8D2]",
+  "bg-[#FFF0EC] text-[#C94F39] ring-[#FFC9BB]",
+  "bg-[#EAF1FF] text-[#2876D2] ring-[#C9D9FF]",
+  "bg-[#F1ECFF] text-[#7252B5] ring-[#D8CCFF]",
+];
+
 export function WhyChooseSection() {
   return (
     <section
       id="why-parcelpro"
-      className="scroll-mt-20 border-t border-slate-200/80 bg-slate-50/70 py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-t border-[#DCE7FA] bg-[#F7F9FD] py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
@@ -40,16 +49,18 @@ export function WhyChooseSection() {
         />
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {WHY_CHOOSE_FEATURES.map((feature) => {
+          {WHY_CHOOSE_FEATURES.map((feature, index) => {
             const Icon = FEATURE_ICONS[feature.iconName];
 
             return (
               <Card
                 key={feature.id}
-                className="border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md"
+                className="border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9AB8FF] hover:shadow-md"
               >
                 <CardContent className="p-6">
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+                  <div
+                    className={`flex size-11 items-center justify-center rounded-xl ring-1 ${FEATURE_COLORS[index]}`}
+                  >
                     <Icon className="size-5" aria-hidden="true" />
                   </div>
                   <h3 className="mt-4 text-base font-bold text-slate-900">
@@ -67,13 +78,13 @@ export function WhyChooseSection() {
         {/* Active Branch Network Highlight */}
         <div
           id="branches"
-          className="scroll-mt-24 mt-16 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8 lg:p-10"
+          className="scroll-mt-24 mt-16 rounded-3xl border border-[#C9D9FF] bg-[#EAF1FF] p-6 shadow-sm sm:p-8 lg:p-10"
         >
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-6 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#C9D9FF] pb-6 md:flex-row md:items-end">
             <div>
               <Badge
                 variant="secondary"
-                className="border border-teal-200 bg-teal-50 text-teal-700"
+                className="border border-[#B8E8D2] bg-[#E9F7F1] text-[#19724F]"
               >
                 Branch Network
               </Badge>
@@ -94,10 +105,10 @@ export function WhyChooseSection() {
             {FEATURED_BRANCHES.map((branch) => (
               <div
                 key={branch.code}
-                className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition-colors hover:border-teal-200 hover:bg-teal-50/30"
+                className="rounded-2xl border border-white bg-white/80 p-4 transition-colors hover:border-[#9AB8FF] hover:bg-white"
               >
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2453B5]">
                     <MapPin className="size-3.5" aria-hidden="true" />
                     {branch.district}
                   </span>

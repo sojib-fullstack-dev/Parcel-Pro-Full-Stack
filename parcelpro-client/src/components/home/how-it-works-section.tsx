@@ -16,11 +16,18 @@ const STEP_ICONS: Record<WorkflowStep["iconName"], typeof ClipboardCheck> = {
   "check-circle-2": CheckCircle2,
 };
 
+const STEP_COLORS = [
+  "bg-[#F26B4F] shadow-[#C64532]/20",
+  "bg-[#2876D2] shadow-[#1746A2]/20",
+  "bg-[#37A879] shadow-[#19724F]/20",
+  "bg-[#E8A72E] shadow-[#9A6200]/20",
+];
+
 export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50/70 py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-y border-[#DCE7FA] bg-[#F0F5FF] py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
@@ -36,20 +43,22 @@ export function HowItWorksSection() {
             className="pointer-events-none absolute top-11 right-[12%] left-[12%] hidden h-0.5 bg-gradient-to-r from-teal-200 via-teal-400 to-emerald-200 lg:block"
           />
 
-          {WORKFLOW_STEPS.map((item) => {
+          {WORKFLOW_STEPS.map((item, index) => {
             const Icon = STEP_ICONS[item.iconName];
 
             return (
               <div
                 key={item.step}
-                className="group relative flex flex-col items-start rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-lg"
+                className="group relative flex flex-col items-start rounded-2xl border border-[#DCE7FA] bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#9AB8FF] hover:shadow-lg"
               >
                 <div className="mb-5 flex w-full items-center justify-between">
-                  <div className="relative z-10 flex size-12 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm shadow-teal-600/25 transition-transform duration-300 group-hover:scale-105">
+                  <div
+                    className={`relative z-10 flex size-12 items-center justify-center rounded-xl text-white shadow-sm transition-transform duration-300 group-hover:scale-105 ${STEP_COLORS[index]}`}
+                  >
                     <Icon className="size-5" aria-hidden="true" />
                   </div>
-                  <span className="font-mono text-xs font-bold tracking-widest text-slate-400">
-                    STEP {item.step}
+                  <span className="rounded-full bg-[#EAF1FF] px-2.5 py-1 text-xs font-bold text-[#2453B5]">
+                    Step {item.step}
                   </span>
                 </div>
 

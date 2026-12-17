@@ -63,7 +63,7 @@ export function FeeCalculatorSection() {
         />
 
         <div className="mx-auto mt-12 max-w-5xl">
-          <Card className="overflow-hidden border-slate-200/90 bg-white shadow-xl shadow-slate-200/50">
+          <Card className="overflow-hidden border-[#C9D9FF] bg-white shadow-xl shadow-[#1746A2]/10">
             <div className="grid lg:grid-cols-12">
               {/* Form Side */}
               <div className="p-6 sm:p-8 lg:col-span-7">
@@ -84,7 +84,7 @@ export function FeeCalculatorSection() {
                       >
                         <SelectTrigger
                           id="calc-origin"
-                          className="h-11 w-full border-slate-200 bg-slate-50/70"
+                          className="h-11 w-full border-[#DCE7FA] bg-[#F7F9FD]"
                         >
                           <SelectValue placeholder="Select origin" />
                         </SelectTrigger>
@@ -116,7 +116,7 @@ export function FeeCalculatorSection() {
                       >
                         <SelectTrigger
                           id="calc-destination"
-                          className="h-11 w-full border-slate-200 bg-slate-50/70"
+                          className="h-11 w-full border-[#DCE7FA] bg-[#F7F9FD]"
                         >
                           <SelectValue placeholder="Select destination" />
                         </SelectTrigger>
@@ -158,7 +158,7 @@ export function FeeCalculatorSection() {
                           if (error) setError(null);
                         }}
                         placeholder="e.g. 2.4"
-                        className="h-11 border-slate-200 bg-slate-50/70 pl-10 text-slate-900"
+                        className="h-11 border-[#DCE7FA] bg-[#F7F9FD] pl-10 text-slate-900"
                       />
                     </div>
                     <p className="text-xs text-slate-500">
@@ -179,7 +179,7 @@ export function FeeCalculatorSection() {
                   <Button
                     type="submit"
                     size="lg"
-                    className="h-11 w-full gap-2 rounded-xl bg-teal-600 text-sm font-semibold text-white shadow-sm shadow-teal-600/20 hover:bg-teal-700 sm:w-auto sm:px-8"
+                    className="h-11 w-full gap-2 rounded-xl bg-[#2876D2] text-sm font-semibold text-white shadow-sm shadow-[#1746A2]/20 hover:bg-[#1746A2] sm:w-auto sm:px-8"
                   >
                     <Calculator className="size-4" aria-hidden="true" />
                     Calculate Delivery Fee
@@ -188,48 +188,48 @@ export function FeeCalculatorSection() {
               </div>
 
               {/* Rate Breakdown Panel */}
-              <CardContent className="flex flex-col justify-between bg-slate-900 p-6 text-slate-100 sm:p-8 lg:col-span-5">
+              <CardContent className="flex flex-col justify-between bg-[#1746A2] p-6 text-white sm:p-8 lg:col-span-5">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+                    <span className="text-xs font-semibold tracking-wider text-blue-100 uppercase">
                       Rate Card Estimate
                     </span>
-                    <Badge className="bg-teal-500/20 text-teal-300 hover:bg-teal-500/20">
+                    <Badge className="bg-[#FFD68A] text-[#503500] hover:bg-[#FFD68A]">
                       {estimate.routeType}
                     </Badge>
                   </div>
 
                   <div>
-                    <p className="text-sm text-slate-300">
+                    <p className="text-sm text-blue-100">
                       {estimate.origin} &rarr; {estimate.destination}
                     </p>
                     <div className="mt-2 flex items-baseline gap-2">
                       <span className="text-4xl font-extrabold tracking-tight text-white">
                         {estimate.totalBdt}
                       </span>
-                      <span className="text-base font-semibold text-teal-400">
+                      <span className="text-base font-semibold text-[#FFD68A]">
                         BDT
                       </span>
                     </div>
                   </div>
 
-                  <Separator className="bg-slate-800" />
+                  <Separator className="bg-white/20" />
 
                   <dl className="space-y-2.5 text-sm">
                     <div className="flex items-center justify-between">
-                      <dt className="text-slate-400">Chargeable Weight</dt>
+                      <dt className="text-blue-100">Chargeable Weight</dt>
                       <dd className="font-semibold text-white">
                         {estimate.chargeableKg} kg
                       </dd>
                     </div>
                     <div className="flex items-center justify-between">
-                      <dt className="text-slate-400">Base Charge (1st kg)</dt>
+                      <dt className="text-blue-100">Base Charge (1st kg)</dt>
                       <dd className="font-semibold text-white">
                         {estimate.baseCharge} BDT
                       </dd>
                     </div>
                     <div className="flex items-center justify-between">
-                      <dt className="text-slate-400">
+                      <dt className="text-blue-100">
                         Extra Weight ({estimate.extraKgCount} kg &times;{" "}
                         {PRICING_RULES.perExtraKgBdt} BDT)
                       </dt>
@@ -240,9 +240,9 @@ export function FeeCalculatorSection() {
                   </dl>
                 </div>
 
-                <p className="mt-6 flex items-start gap-2 rounded-xl bg-slate-800/80 p-3 text-xs leading-relaxed text-slate-300">
+                <p className="mt-6 flex items-start gap-2 rounded-xl bg-white/10 p-3 text-xs leading-relaxed text-blue-50">
                   <Info
-                    className="mt-0.5 size-4 shrink-0 text-teal-400"
+                    className="mt-0.5 size-4 shrink-0 text-[#FFD68A]"
                     aria-hidden="true"
                   />
                   <span>

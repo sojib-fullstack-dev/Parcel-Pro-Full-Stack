@@ -11,6 +11,13 @@ const STAT_ICONS: Record<StatItem["iconName"], typeof PackageCheck> = {
   clock: Clock,
 };
 
+const STAT_COLORS = [
+  "bg-[#EAF1FF] text-[#2453B5] ring-[#C9D9FF]",
+  "bg-[#FFF2D6] text-[#9A6200] ring-[#F6D99A]",
+  "bg-[#E9F7F1] text-[#19724F] ring-[#B8E8D2]",
+  "bg-[#FFF0EC] text-[#C94F39] ring-[#FFC9BB]",
+];
+
 export function StatsSection() {
   return (
     <section
@@ -19,16 +26,18 @@ export function StatsSection() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PLATFORM_STATS.map((stat) => {
+          {PLATFORM_STATS.map((stat, index) => {
             const Icon = STAT_ICONS[stat.iconName];
 
             return (
               <Card
                 key={stat.id}
-                className="border-slate-200/90 bg-white shadow-md shadow-slate-200/40 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-lg"
+                className="border-slate-200/90 bg-white shadow-md shadow-slate-200/40 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9AB8FF] hover:shadow-lg"
               >
                 <CardContent className="flex items-start gap-4 p-5 sm:p-6">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
+                  <div
+                    className={`flex size-12 shrink-0 items-center justify-center rounded-xl ring-1 ${STAT_COLORS[index]}`}
+                  >
                     <Icon className="size-6" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">

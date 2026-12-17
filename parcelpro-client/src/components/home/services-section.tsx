@@ -13,6 +13,24 @@ const SERVICE_ICONS: Record<ServiceItem["iconName"], typeof Zap> = {
   banknote: Banknote,
 };
 
+const SERVICE_COLORS = [
+  {
+    icon: "bg-[#F26B4F] text-white shadow-[#C64532]/20",
+    badge: "border-[#FFC9BB] bg-[#FFF0EC] text-[#B63D2B]",
+    check: "text-[#F26B4F]",
+  },
+  {
+    icon: "bg-[#2876D2] text-white shadow-[#1746A2]/20",
+    badge: "border-[#C9D9FF] bg-[#EAF1FF] text-[#2453B5]",
+    check: "text-[#2876D2]",
+  },
+  {
+    icon: "bg-[#37A879] text-white shadow-[#19724F]/20",
+    badge: "border-[#B8E8D2] bg-[#E9F7F1] text-[#19724F]",
+    check: "text-[#37A879]",
+  },
+];
+
 export function ServicesSection() {
   return (
     <section
@@ -27,8 +45,9 @@ export function ServicesSection() {
         />
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {SERVICES.map((service) => {
+          {SERVICES.map((service, index) => {
             const Icon = SERVICE_ICONS[service.iconName];
+            const colors = SERVICE_COLORS[index];
 
             return (
               <Card
@@ -36,8 +55,8 @@ export function ServicesSection() {
                 className={cn(
                   "group relative flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl",
                   service.featured
-                    ? "border-teal-300 bg-gradient-to-b from-teal-50/50 via-white to-white shadow-md shadow-teal-100/50"
-                    : "border-slate-200/90 bg-white shadow-sm hover:border-slate-300"
+                    ? "border-[#FFC9BB] bg-[#FFF9F6] shadow-md shadow-[#F26B4F]/10"
+                    : "border-slate-200/90 bg-white shadow-sm hover:border-[#9AB8FF]"
                 )}
               >
                 <CardHeader className="space-y-4 p-6 pb-3">
@@ -45,20 +64,15 @@ export function ServicesSection() {
                     <div
                       className={cn(
                         "flex size-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105",
-                        service.featured
-                          ? "bg-teal-600 text-white shadow-sm shadow-teal-600/30"
-                          : "bg-slate-100 text-slate-800 group-hover:bg-teal-50 group-hover:text-teal-700"
+                        colors.icon
                       )}
                     >
                       <Icon className="size-6" aria-hidden="true" />
                     </div>
                     <Badge
-                      variant={service.featured ? "default" : "secondary"}
                       className={cn(
-                        "text-xs font-semibold",
-                        service.featured
-                          ? "bg-teal-600 text-white"
-                          : "bg-slate-100 text-slate-700"
+                        "border text-xs font-semibold",
+                        colors.badge
                       )}
                     >
                       {service.badge}
@@ -69,7 +83,7 @@ export function ServicesSection() {
                     <CardTitle className="text-xl font-bold text-slate-900">
                       {service.title}
                     </CardTitle>
-                    <p className="mt-1 text-xs font-semibold tracking-wide text-teal-700 uppercase">
+                    <p className="mt-1 text-xs font-semibold tracking-wide text-[#2453B5] uppercase">
                       {service.turnaround}
                     </p>
                   </div>
@@ -84,7 +98,7 @@ export function ServicesSection() {
                     {service.highlights.map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check
-                          className="mt-0.5 size-4 shrink-0 text-teal-600"
+                          className={`mt-0.5 size-4 shrink-0 ${colors.check}`}
                           aria-hidden="true"
                         />
                         <span>{item}</span>

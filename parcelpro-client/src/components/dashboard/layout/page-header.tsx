@@ -17,15 +17,15 @@ export function PageHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs font-semibold tracking-[0.14em] text-teal-700 uppercase">
+          <p className="inline-flex rounded-full border border-[#C9D9FF] bg-[#EAF1FF] px-3 py-1 text-xs font-semibold text-[#1746A2]">
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.75rem]">
+        <h1 className="mt-2 text-[1.8rem] font-semibold tracking-[-0.045em] text-slate-900 sm:text-[2rem]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
             {description}
           </p>
         )}
