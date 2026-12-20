@@ -2,11 +2,14 @@ import { ArrowRight, Calculator, PackageCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+import { FadeIn } from "./home-motion";
+
 export function CtaSection() {
   return (
     <section id="cta" className="bg-[#FFF6E6] py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-[#E85B43] px-6 py-12 shadow-2xl shadow-[#C64532]/20 sm:px-12 sm:py-16">
+        <FadeIn y={28}>
+          <div className="relative overflow-hidden rounded-3xl bg-[#E85B43] px-6 py-12 shadow-2xl shadow-[#C64532]/20 sm:px-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full border-[3rem] border-white/10"
@@ -52,7 +55,8 @@ export function CtaSection() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </FadeIn>
       </div>
     </section>
   );

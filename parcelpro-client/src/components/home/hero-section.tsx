@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -19,8 +20,25 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { HERO_TRUST_POINTS } from "@/data/homepage-data";
 
+const HERO_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const HERO_CONTAINER: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
+};
+
+const HERO_ITEM: Variants = {
+  hidden: { opacity: 0, y: 22 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: HERO_EASE },
+  },
+};
+
 export function HeroSection() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [trackingCode, setTrackingCode] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -54,16 +72,23 @@ export function HeroSection() {
       />
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
         {/* Left Column: Copy + Tracking Input */}
-        <div className="space-y-7 lg:col-span-6 lg:pr-5">
-          <Badge
-            variant="secondary"
-            className="gap-2 border border-[#FFD68A]/40 bg-[#FFD68A] px-3 py-1.5 text-xs font-semibold text-[#503500]"
-          >
-            <span className="size-1.5 rounded-full bg-[#1746A2]" />
-            Nationwide Courier Management Platform
-          </Badge>
+        <motion.div
+          className="space-y-7 lg:col-span-6 lg:pr-5"
+          variants={HERO_CONTAINER}
+          initial={reduceMotion ? false : "hidden"}
+          animate="show"
+        >
+          <motion.div variants={HERO_ITEM}>
+            <Badge
+              variant="secondary"
+              className="gap-2 border border-[#FFD68A]/40 bg-[#FFD68A] px-3 py-1.5 text-xs font-semibold text-[#503500]"
+            >
+              <span className="size-1.5 rounded-full bg-[#1746A2]" />
+              Nationwide Courier Management Platform
+            </Badge>
+          </motion.div>
 
-          <div className="space-y-4">
+          <motion.div className="space-y-4" variants={HERO_ITEM}>
             <h1 className="max-w-[13ch] text-[2.75rem] font-semibold leading-[1.04] tracking-[-0.065em] text-white sm:text-6xl lg:text-[4.25rem]">
               Every parcel, accounted for.
             </h1>
@@ -71,11 +96,12 @@ export function HeroSection() {
               Book a shipment, hand it off at a local branch, and follow its
               verified journey across Bangladesh.
             </p>
-          </div>
+          </motion.div>
 
           {/* Parcel Tracking Form */}
-          <div
+          <motion.div
             id="track-parcel"
+            variants={HERO_ITEM}
             className="scroll-mt-24 rounded-2xl border border-white/60 bg-white p-2 shadow-[0_20px_50px_-24px_rgba(4,20,66,0.6)]"
           >
             <form
@@ -124,10 +150,13 @@ export function HeroSection() {
                 <span>{feedback}</span>
               </div>
             )}
-          </div>
+          </motion.div>
 
           {/* Trust bullets */}
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-blue-50">
+          <motion.ul
+            variants={HERO_ITEM}
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-blue-50"
+          >
             {HERO_TRUST_POINTS.map((point) => (
               <li key={point} className="flex items-center gap-2">
                 <CheckCircle2
@@ -137,12 +166,25 @@ export function HeroSection() {
                 <span>{point}</span>
               </li>
             ))}
-          </ul>
-        </div>
+          </motion.ul>
+        </motion.div>
 
         {/* Right Column: Professional Courier Visual (Illustrative UI Schematic) */}
-        <div className="relative lg:col-span-6">
-          <div className="relative mx-auto max-w-lg lg:max-w-none">
+        <motion.div
+          className="relative lg:col-span-6"
+          initial={reduceMotion ? false : { opacity: 0, x: 36, scale: 0.97 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          transition={{ duration: 0.7, delay: 0.2, ease: HERO_EASE }}
+        >
+          <motion.div
+            className="relative mx-auto max-w-lg lg:max-w-none"
+            animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+            transition={
+              reduceMotion
+                ? undefined
+                : { duration: 6, repeat: Infinity, ease: "easeInOut" }
+            }
+          >
             <Card className="border-white/70 bg-white text-slate-900 shadow-[0_24px_64px_-32px_rgba(4,20,66,0.55)]">
               <CardContent className="p-5 sm:p-7">
                 {/* Visual Header */}
@@ -187,9 +229,17 @@ export function HeroSection() {
 
                     <div className="relative flex flex-1 items-center">
                       <div className="h-1 w-full rounded-full bg-gradient-to-r from-[#F26B4F] via-[#FFCA67] to-[#37B98A]" />
-                      <div className="absolute left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white bg-[#FFCA67] text-[#1746A2] shadow-md">
+                      <motion.div
+                        className="absolute left-1/2 -ml-[1.125rem] flex size-9 items-center justify-center rounded-full border-2 border-white bg-[#FFCA67] text-[#1746A2] shadow-md"
+                        animate={reduceMotion ? undefined : { x: [-14, 14, -14] }}
+                        transition={
+                          reduceMotion
+                            ? undefined
+                            : { duration: 5, repeat: Infinity, ease: "easeInOut" }
+                        }
+                      >
                         <Truck className="size-4" aria-hidden="true" />
-                      </div>
+                      </motion.div>
                     </div>
 
                     <div className="min-w-0 text-right">
@@ -214,14 +264,23 @@ export function HeroSection() {
                       { label: "At Origin", active: true },
                       { label: "In Transit", active: true },
                       { label: "Delivered", active: false },
-                    ].map((stage) => (
-                      <div
+                    ].map((stage, index) => (
+                      <motion.div
                         key={stage.label}
                         className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
                           stage.active
                             ? "border-[#B8E8D2] bg-[#E9F7F1] text-[#19724F]"
                             : "border-slate-200 bg-slate-50 text-slate-500"
                         }`}
+                        initial={
+                          reduceMotion ? false : { opacity: 0, y: 8 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: 0.4,
+                          delay: 0.55 + index * 0.08,
+                          ease: HERO_EASE,
+                        }}
                       >
                         <span
                           className={`size-2 rounded-full ${
@@ -229,7 +288,7 @@ export function HeroSection() {
                           }`}
                         />
                         {stage.label}
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 </div>
@@ -267,8 +326,8 @@ export function HeroSection() {
                 </div>
               </CardContent>
             </Card>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );

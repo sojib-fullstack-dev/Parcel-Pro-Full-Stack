@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Calculator, Info, Scale } from "lucide-react";
 
 import { SectionHeader } from "@/components/shared/section-header";
@@ -21,7 +22,10 @@ import { DISTRICTS, PRICING_RULES } from "@/data/homepage-data";
 import { computeRateEstimate } from "@/lib/parcel-pricing";
 import type { FeeEstimate } from "@/types/home";
 
+import { FadeIn } from "./home-motion";
+
 export function FeeCalculatorSection() {
+  const reduceMotion = useReducedMotion();
   const [origin, setOrigin] = useState("Dhaka");
   const [destination, setDestination] = useState("Chattogram");
   const [weightInput, setWeightInput] = useState("1.5");
@@ -56,13 +60,15 @@ export function FeeCalculatorSection() {
       className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Delivery Fee Calculator"
-          title="Transparent BDT pricing with zero surprises"
-          description="Estimate your delivery charge upfront based on origin district, destination district, and parcel weight."
-        />
+        <FadeIn>
+          <SectionHeader
+            eyebrow="Delivery Fee Calculator"
+            title="Transparent BDT pricing with zero surprises"
+            description="Estimate your delivery charge upfront based on origin district, destination district, and parcel weight."
+          />
+        </FadeIn>
 
-        <div className="mx-auto mt-12 max-w-5xl">
+        <FadeIn className="mx-auto mt-12 max-w-5xl" delay={0.1}>
           <Card className="overflow-hidden border-[#C9D9FF] bg-white shadow-xl shadow-[#1746A2]/10">
             <div className="grid lg:grid-cols-12">
               {/* Form Side */}
@@ -189,7 +195,13 @@ export function FeeCalculatorSection() {
 
               {/* Rate Breakdown Panel */}
               <CardContent className="flex flex-col justify-between bg-[#1746A2] p-6 text-white sm:p-8 lg:col-span-5">
-                <div className="space-y-4">
+                <motion.div
+                  key={`${estimate.origin}-${estimate.destination}-${estimate.chargeableKg}-${estimate.totalBdt}`}
+                  className="space-y-4"
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold tracking-wider text-blue-100 uppercase">
                       Rate Card Estimate
@@ -238,7 +250,7 @@ export function FeeCalculatorSection() {
                       </dd>
                     </div>
                   </dl>
-                </div>
+                </motion.div>
 
                 <p className="mt-6 flex items-start gap-2 rounded-xl bg-white/10 p-3 text-xs leading-relaxed text-blue-50">
                   <Info
@@ -253,7 +265,7 @@ export function FeeCalculatorSection() {
               </CardContent>
             </div>
           </Card>
-        </div>
+        </FadeIn>
       </div>
     </section>
   );
