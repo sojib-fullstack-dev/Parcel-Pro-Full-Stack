@@ -60,8 +60,21 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[#1746A2] pt-14 pb-20 text-white sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28"
+      className="relative overflow-hidden bg-[#0F3178] pt-14 pb-20 text-white sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28"
     >
+      {/* Courier photograph background with a left-side scrim for text contrast */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[url('/hero-courier-bg.jpg')] bg-cover bg-no-repeat [background-position:62%_32%]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071C4A]/88 via-[#0B2868]/62 to-[#071C4A]/86 lg:bg-gradient-to-r lg:from-[#06173F]/92 lg:via-[#0C2C71]/60 lg:to-[#0A2258]/5"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_86%_8%,rgba(255,184,74,0.12),transparent_55%)]"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-32 right-[8%] size-[28rem] rounded-full border-[3.5rem] border-white/[0.06]"
